@@ -3,6 +3,8 @@ import { router } from 'expo-router';
 import type { ComponentProps, ReactNode } from 'react';
 import {
   ActivityIndicator,
+  Alert,
+  Image,
   KeyboardAvoidingView,
   Platform,
   Pressable,
@@ -18,6 +20,7 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { usePhotoUrl } from '@/lib/photos';
 import { C, F } from '@/theme';
 
 export type IconName = ComponentProps<typeof Feather>['name'];
@@ -262,20 +265,42 @@ export function ErrorText({ children }: { children: ReactNode }) {
   );
 }
 
-export function Avatar({ name, color, size = 48 }: { name?: string | null; color: string; size?: number }) {
+export function Avatar({
+  name,
+  color,
+  size = 48,
+  photo,
+}: {
+  name?: string | null;
+  color: string;
+  size?: number;
+  /** Storage path of the member's photo; the initial shows until (or unless) it loads. */
+  photo?: string | null;
+}) {
+  const url = usePhotoUrl(photo);
+  const radius = size * 0.31;
   return (
     <View
       style={{
         width: size,
         height: size,
-        borderRadius: size * 0.31,
+        borderRadius: radius,
         backgroundColor: color,
         alignItems: 'center',
         justifyContent: 'center',
+        overflow: 'hidden',
       }}>
       <Text style={{ fontFamily: F.display, fontSize: size * 0.42, color: C.ink }}>
         {(name ?? '?').charAt(0).toUpperCase()}
       </Text>
+      {url ? (
+        <Image
+          source={{ uri: url }}
+          accessibilityIgnoresInvertColors
+          accessibilityLabel={name ? `${name}'s photo` : 'Photo'}
+          style={{ position: 'absolute', width: size, height: size }}
+        />
+      ) : null}
     </View>
   );
 }
@@ -330,3 +355,25 @@ export const s = StyleSheet.create({
   track: { width: 52, height: 32, borderRadius: 16, padding: 3, justifyContent: 'center' },
   knob: { width: 26, height: 26, borderRadius: 13 },
 });
+
+/**
+ * Asks "are you sure?" before a destructive action. Works on phones (native alert)
+ * and on the web version, where React Native's Alert buttons don't show.
+ */
+export function confirmAction(title: string, body: string, action: string, run: () => void) {
+  if (Platform.OS === 'web') {
+    // eslint-disable-next-line no-alert
+    if (typeof window !== 'undefined' && window.confirm(`${title}\n\n${body}`)) run();
+    return;
+  }
+  Alert.alert(title, body, [
+    { text: 'Cancel', style: 'cancel' },
+    { text: action, style: 'destructive', onPress: run },
+  ]);
+}
+
+/** Goes back, or to `fallback` when there's no screen to go back to (e.g. opened from a link). */
+export function goBack(fallback: string = '/home') {
+  if (router.canGoBack()) router.back();
+  else router.replace(fallback as never);
+}

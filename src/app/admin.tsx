@@ -1,7 +1,7 @@
 import { useState } from 'react';
-import { Alert, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
 
-import { Button, Card, Chip, Empty, ErrorText, Header, Screen, Small, timeAgo } from '@/components/ui';
+import { Button, Card, Chip, Empty, ErrorText, Header, Screen, Small, confirmAction, timeAgo } from '@/components/ui';
 import { supabase } from '@/lib/supabase';
 import { must, useLoad } from '@/lib/use-load';
 import { C, F } from '@/theme';
@@ -48,17 +48,10 @@ export default function Admin() {
   );
 
   function ask(title: string, run: (reason: string) => Promise<unknown>) {
-    Alert.alert(title, 'This is recorded in the audit log.', [
-      { text: 'Cancel', style: 'cancel' },
-      {
-        text: 'Confirm',
-        style: 'destructive',
-        onPress: async () => {
-          await run(title);
-          reports.reload();
-        },
-      },
-    ]);
+    confirmAction(title, 'This is recorded in the audit log.', 'Confirm', async () => {
+      await run(title);
+      reports.reload();
+    });
   }
 
   return (
@@ -176,6 +169,18 @@ export default function Admin() {
                       ask('Suspend member', async (why) => {
                         await supabase.rpc('admin_set_member_status', { p_user: r.reported_user_id, p_status: 'suspended', p_reason: why });
                         await supabase.rpc('admin_update_report', { p_report: r.id, p_status: 'actioned', p_reason: why });
+                      })
+                    }
+                  />
+                ) : null}
+                {r.reported_user_id ? (
+                  <Button
+                    label="Remove photo"
+                    kind="secondary"
+                    style={{ height: 40 }}
+                    onPress={() =>
+                      ask('Remove photo', async (why) => {
+                        await supabase.rpc('admin_remove_photo', { p_user: r.reported_user_id, p_reason: why });
                       })
                     }
                   />

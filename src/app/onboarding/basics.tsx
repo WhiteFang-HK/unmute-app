@@ -6,6 +6,7 @@ import { Button, Chip, ErrorText, Eyebrow, Field, Screen, Small, Title, s } from
 import { useAuth } from '@/lib/auth';
 import { friendlyError, supabase } from '@/lib/supabase';
 import { C, F } from '@/theme';
+import { CITIES } from '@/lib/constants';
 
 const GENDERS = [
   ['prefer_not', 'Prefer not to say'],
@@ -13,7 +14,6 @@ const GENDERS = [
   ['man', 'Man'],
   ['non_binary', 'Non-binary'],
 ] as const;
-const CITIES = ['Delhi NCR', 'Mumbai', 'Bengaluru', 'Pune', 'Hyderabad', 'Kolkata', 'Chennai', 'Online only'];
 
 function ageFrom(d: string, m: string, y: string): number | null {
   const day = Number(d), mon = Number(m), yr = Number(y);

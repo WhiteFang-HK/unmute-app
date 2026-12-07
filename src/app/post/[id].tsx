@@ -1,10 +1,10 @@
 import { Feather } from '@expo/vector-icons';
-import { router, useLocalSearchParams } from 'expo-router';
+import { useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { FlatList, Pressable, Text, TextInput, View } from 'react-native';
 
 import { PostCard, colourFor, type FeedPost } from '@/components/post-card';
-import { Avatar, Empty, ErrorText, Header, Loading, Screen, s, timeAgo } from '@/components/ui';
+import { Avatar, Empty, ErrorText, Header, Loading, Screen, s, timeAgo, goBack } from '@/components/ui';
 import { friendlyError, supabase } from '@/lib/supabase';
 import { must, useLoad } from '@/lib/use-load';
 import { C, F } from '@/theme';
@@ -38,7 +38,7 @@ export default function PostScreen() {
 
   async function removePost() {
     await supabase.from('posts').delete().eq('id', id);
-    router.back();
+    goBack('/community');
   }
 
   if (!post.loaded) return <Loading />;

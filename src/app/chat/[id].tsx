@@ -1,9 +1,9 @@
 import { Feather } from '@expo/vector-icons';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
-import { ActionSheetIOS, Alert, FlatList, Platform, Pressable, Text, TextInput, View } from 'react-native';
+import { ActionSheetIOS, FlatList, Modal, Platform, Pressable, Text, TextInput, View } from 'react-native';
 
-import { Empty, ErrorText, Header, Loading, Screen, s, timeAgo } from '@/components/ui';
+import { Empty, ErrorText, Header, Loading, Screen, confirmAction, s, timeAgo, goBack } from '@/components/ui';
 import { useAuth } from '@/lib/auth';
 import type { Convo } from '@/lib/data';
 import { friendlyError, supabase } from '@/lib/supabase';
@@ -22,6 +22,7 @@ export default function Chat() {
   const [text, setText] = useState('');
   const [err, setErr] = useState<string | null>(null);
   const listRef = useRef<FlatList<Msg>>(null);
+  const [menu, setMenu] = useState<[string, () => void][] | null>(null);
 
   const convo = useLoad(async () => (must(await supabase.rpc('my_conversations')) as Convo[]).find((c) => c.id === id) ?? null, [id]);
 
@@ -96,18 +97,26 @@ export default function Chat() {
       actions.push([
         'Unmatch',
         () =>
-          Alert.alert(`Unmatch ${c.title}?`, "This chat closes for both of you and they won't appear in Dating again.", [
-            { text: 'Cancel', style: 'cancel' },
-            {
-              text: 'Unmatch',
-              style: 'destructive',
-              onPress: async () => {
-                const { data: m } = await supabase.rpc('match_for_conversation', { p_conversation: id });
-                if (m) await supabase.rpc('unmatch', { p_match: m });
-                router.back();
-              },
+          confirmAction(`Unmatch ${c.title}?`, "This chat closes for both of you and they won't appear in Dating again.", 'Unmatch', async () => {
+            const { data: m } = await supabase.rpc('match_for_conversation', { p_conversation: id });
+            if (m) await supabase.rpc('unmatch', { p_match: m });
+            goBack('/inbox');
+          }),
+      ]);
+    }
+    if (c.kind === 'friend') {
+      actions.push([
+        'Disconnect',
+        () =>
+          confirmAction(
+            `Disconnect from ${c.title}?`,
+            "Your chat closes for both of you and you won't appear in each other's suggestions. They won't be told.",
+            'Disconnect',
+            async () => {
+              await supabase.rpc('disconnect_friend', { p_friend: other });
+              goBack('/inbox');
             },
-          ]),
+          ),
       ]);
     }
     actions.push(
@@ -115,17 +124,10 @@ export default function Chat() {
       [
         'Block',
         () =>
-          Alert.alert(`Block ${c.title}?`, "They won't be able to see you or message you. They won't be told.", [
-            { text: 'Cancel', style: 'cancel' },
-            {
-              text: 'Block',
-              style: 'destructive',
-              onPress: async () => {
-                await supabase.rpc('block_user', { p_target: other });
-                router.back();
-              },
-            },
-          ]),
+          confirmAction(`Block ${c.title}?`, "They won't be able to see you or message you. They won't be told.", 'Block', async () => {
+            await supabase.rpc('block_user', { p_target: other });
+            goBack('/inbox');
+          }),
       ],
     );
     if (Platform.OS === 'ios') {
@@ -134,7 +136,8 @@ export default function Chat() {
         (i) => actions[i]?.[1](),
       );
     } else {
-      Alert.alert(c.title, undefined, [...actions.map(([t, f]) => ({ text: t, onPress: f })), { text: 'Cancel', style: 'cancel' as const }]);
+      // Android alerts hold only 3 buttons and web alerts show none, so use our own sheet.
+      setMenu(actions);
     }
   }
 
@@ -214,6 +217,27 @@ export default function Chat() {
           );
         }}
       />
+      <Modal visible={Boolean(menu)} transparent animationType="fade" onRequestClose={() => setMenu(null)}>
+        <Pressable accessibilityLabel="Close menu" onPress={() => setMenu(null)} style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.55)', justifyContent: 'flex-end' }}>
+          <View style={{ margin: 12, borderRadius: 20, backgroundColor: C.surface, overflow: 'hidden' }}>
+            {(menu ?? []).map(([label, run], i, all) => (
+              <Pressable
+                key={label}
+                accessibilityRole="button"
+                onPress={() => {
+                  setMenu(null);
+                  run();
+                }}
+                style={{ paddingVertical: 16, alignItems: 'center', borderBottomWidth: i < all.length - 1 ? 1 : 0, borderBottomColor: C.line }}>
+                <Text style={{ fontFamily: F.bold, fontSize: 16, color: i === all.length - 1 ? C.emberLight : C.text }}>{label}</Text>
+              </Pressable>
+            ))}
+          </View>
+          <Pressable accessibilityRole="button" onPress={() => setMenu(null)} style={{ marginHorizontal: 12, marginBottom: 24, paddingVertical: 16, borderRadius: 20, backgroundColor: C.surface, alignItems: 'center' }}>
+            <Text style={{ fontFamily: F.bold, fontSize: 16, color: C.text }}>Cancel</Text>
+          </Pressable>
+        </Pressable>
+      </Modal>
     </Screen>
   );
 }

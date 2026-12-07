@@ -111,6 +111,9 @@ function Routes() {
         <Stack.Screen name="delete-account" options={{ presentation: 'modal' }} />
         <Stack.Screen name="notifications" />
         <Stack.Screen name="notification-settings" />
+        <Stack.Screen name="friends" />
+        <Stack.Screen name="friend-filters" />
+        <Stack.Screen name="dating-preferences" />
         <Stack.Screen name="tour" options={{ presentation: 'fullScreenModal', gestureEnabled: false }} />
       </Stack.Protected>
 

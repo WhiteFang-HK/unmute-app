@@ -1,0 +1,100 @@
+import { PGlite } from '@electric-sql/pglite';
+import fs from 'fs';
+const db = new PGlite();
+await db.exec(`create schema auth; create table auth.users (id uuid primary key, email text);
+create or replace function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid $$;
+create role anon nologin; create role authenticated nologin; grant usage on schema public, auth to anon, authenticated; grant execute on function auth.uid() to anon, authenticated;
+create publication supabase_realtime;
+alter default privileges in schema public grant all on tables to anon, authenticated;
+alter default privileges in schema public grant execute on functions to anon, authenticated;`);
+for (const f of process.argv.slice(2)) await db.exec(fs.readFileSync(f,'utf8'));
+await db.exec(`update app_settings set value='{"enabled":false,"new_member_hours":24}' where key='post_review'`);
+const U=i=>`00000000-0000-0000-0000-00000000000${i}`;
+for (const i of [1,2,3,4,5,6]) await db.query(`insert into auth.users values ($1,$2)`,[U(i),i+'@x']);
+await db.exec(`update profiles set role='admin' where id='${U(6)}'`);
+async function as(i,sql,p=[]){await db.exec(`reset role; select set_config('request.jwt.claim.sub','${U(i)}',false); set role authenticated;`);try{return await db.query(sql,p)}finally{await db.exec('reset role')}}
+let pass=0,fail=0; const ok=(l,c)=>c?pass++:(fail++,console.log('FAIL',l));
+const err=async(l,f)=>{try{await f();fail++;console.log('FAIL (no error)',l)}catch(e){pass++}};
+const dob=y=>`${y}-01-01`;
+// 1 Asha 41 Pune en | 2 Ravi 44 Pune en | 3 Meera 56 Mumbai hi | 4 Kabir 33 Pune en | 5 Neel 38 Delhi NCR en
+const people=[[1,'Asha_One',1985,'woman','Pune','en','divorced'],[2,'Ravi_Two',1982,'man','Pune','en','separated'],[3,'Meera_Three',1970,'woman','Mumbai','hi','divorced'],[4,'Kabir_Four',1993,'man','Pune','en','divorced'],[5,'Neel_Five',1988,'man','Delhi NCR','en','divorced'],[6,'Admin_Six',1980,'prefer_not','Pune','en','prefer_not']];
+for (const [i,n,y,g,c,l,st] of people){ await as(i,`select complete_basics($1,$2,$3,$4,$5)`,[n,dob(y),g,c,l]); await as(i,`select set_stage($1)`,[st]); await as(i,`select set_interests(array[1,2,3]::smallint[])`); await as(i,`select finish_onboarding(true,true,true)`); }
+const fs_=async i=>(await as(i,`select display_name from friend_suggestions(50)`)).rows.map(r=>r.display_name).sort();
+let s=await fs_(1); ok('no filters: everyone else', s.length===5);
+await as(1,`insert into discovery_prefs (friend_age_min, friend_age_max) values (40,50)`);
+s=await fs_(1); ok('age band 40-50', JSON.stringify(s)===JSON.stringify(['Admin_Six','Ravi_Two']));
+await as(1,`update discovery_prefs set friend_age_min=null, friend_age_max=null, friend_cities=array['Pune']`);
+s=await fs_(1); ok('city Pune', JSON.stringify(s)===JSON.stringify(['Admin_Six','Kabir_Four','Ravi_Two']));
+await as(1,`update discovery_prefs set friend_cities=null, friend_language='hi'`);
+s=await fs_(1); ok('language hi', JSON.stringify(s)===JSON.stringify(['Meera_Three']));
+await err('band not multiple of 5', ()=>as(1,`update discovery_prefs set friend_age_min=41`));
+await err('min must be < max', ()=>as(1,`update discovery_prefs set friend_age_min=50, friend_age_max=40`));
+await as(1,`delete from discovery_prefs`);
+// hidden age still filters, no age shown
+await as(2,`update profiles set show_age=false where id=$1`,[U(2)]);
+await as(1,`insert into discovery_prefs (friend_age_min, friend_age_max) values (40,45)`);
+let r=await as(1,`select display_name, age_range from friend_suggestions(50)`); ok('hidden age matches band without showing age', r.rows.length===1 && r.rows[0].display_name==='Ravi_Two' && r.rows[0].age_range===null);
+await as(1,`delete from discovery_prefs`);
+ok('prefs private', (await as(2,`select count(*)::int c from discovery_prefs where user_id=$1`,[U(1)])).rows[0].c===0);
+await err('cannot call age_of', ()=>as(1,`select age_of($1)`,[U(2)]));
+// withdraw
+await as(1,`select send_friend_request($1,'hi')`,[U(2)]);
+r=await as(1,`select * from my_sent_requests()`); ok('sent list', r.rows.length===1 && r.rows[0].display_name==='Ravi_Two');
+r=await as(2,`select * from my_incoming_requests()`); ok('incoming list', r.rows.length===1 && r.rows[0].note==='hi');
+await err('others cannot withdraw', ()=>as(2,`select withdraw_friend_request($1)`,[r.rows[0].id]));
+await as(1,`select withdraw_friend_request($1)`,[r.rows[0].id]);
+ok('withdrawn → back in suggestions', (await fs_(1)).includes('Ravi_Two'));
+ok('withdrawn → gone from incoming', (await as(2,`select * from my_incoming_requests()`)).rows.length===0);
+// friends list + disconnect
+await as(1,`select send_friend_request($1,null)`,[U(2)]);
+const rid=(await as(2,`select id from my_incoming_requests()`)).rows[0].id;
+const conv=(await as(2,`select respond_friend_request($1,true) c`,[rid])).rows[0].c;
+r=await as(1,`select * from my_friends()`); ok('friends list', r.rows.length===1 && r.rows[0].display_name==='Ravi_Two' && r.rows[0].conversation_id===conv);
+r=await as(2,`select * from my_friends()`); ok('friends list both ways', r.rows.length===1 && r.rows[0].display_name==='Asha_One');
+await as(2,`select disconnect_friend($1)`,[U(1)]);
+ok('disconnect clears both lists', (await as(1,`select * from my_friends()`)).rows.length===0 && (await as(2,`select * from my_friends()`)).rows.length===0);
+await err('chat closed after disconnect', ()=>as(1,`insert into messages (conversation_id, body) values ($1,'still there?')`,[conv]));
+ok('no reappear after disconnect', !(await fs_(1)).includes('Ravi_Two') && !(await fs_(2)).includes('Asha_One'));
+await err('disconnect non-friend fails', ()=>as(1,`select disconnect_friend($1)`,[U(3)]));
+// dating prefs two-way
+for (const i of [1,2,3,4,5]) await as(i,`select accept_dating_policy()`);
+const ds=async i=>(await as(i,`select display_name from dating_suggestions(50)`)).rows.map(r=>r.display_name).sort();
+s=await ds(1); ok('dating: all opted in', s.length===4);
+await as(1,`insert into discovery_prefs (dating_age_min, dating_age_max, dating_cities) values (35,50,array['Pune','Delhi NCR'])`);
+s=await ds(1); ok('dating: my prefs', JSON.stringify(s)===JSON.stringify(['Neel_Five','Ravi_Two']));
+await as(5,`insert into discovery_prefs (dating_age_min, dating_age_max) values (30,40)`);
+s=await ds(1); ok('dating: their prefs exclude me', JSON.stringify(s)===JSON.stringify(['Ravi_Two']));
+ok('dating: they also do not see me', !(await ds(5)).includes('Asha_One'));
+await as(2,`update profiles set dating_intent='long_term' where id=$1`,[U(2)]);
+r=await as(1,`select intent from dating_suggestions(50) where display_name='Ravi_Two'`); ok('intent shown', r.rows[0].intent==='long_term');
+await err('bad intent', ()=>as(2,`update profiles set dating_intent='casual' where id=$1`,[U(2)]));
+// matches list
+await as(1,`select dating_respond($1,true)`,[U(2)]); const mc=(await as(2,`select dating_respond($1,true) c`,[U(1)])).rows[0].c;
+r=await as(1,`select * from my_matches()`); ok('matches list', r.rows.length===1 && r.rows[0].display_name==='Ravi_Two' && r.rows[0].conversation_id===mc && r.rows[0].last_body===null);
+await as(2,`insert into messages (conversation_id, body) values ($1,'hello!')`,[mc]);
+r=await as(1,`select * from my_matches()`); ok('match last message + unread', r.rows[0].last_body==='hello!' && r.rows[0].unread===true);
+ok('matched person not in suggestions', !(await ds(1)).includes('Ravi_Two'));
+await as(1,`select unmatch($1)`,[r.rows[0].match_id]);
+ok('unmatched disappears', (await as(1,`select * from my_matches()`)).rows.length===0);
+ok('unmatched never reappears', !(await ds(1)).includes('Ravi_Two'));
+// photos
+await as(1,`select set_photo($1)`,[U(1)+'/a1.jpg']);
+await err('cannot set photo in another folder', ()=>as(1,`select set_photo($1)`,[U(2)+'/x.jpg']));
+await err('cannot write photo_path directly', ()=>as(1,`update profiles set photo_path='x' where id=$1`,[U(1)]));
+r=await as(3,`select photo_path from friend_suggestions(50) where display_name='Asha_One'`); ok('members can see photo', r.rows[0].photo_path===U(1)+'/a1.jpg');
+ok('storage rule: member may open', (await as(3,`select photo_object_visible($1) v`,[U(1)+'/a1.jpg'])).rows[0].v===true);
+ok('storage rule: own folder', (await as(1,`select photo_object_visible($1) v`,[U(1)+'/new.jpg'])).rows[0].v===true);
+ok('storage rule: other unknown file no', (await as(3,`select photo_object_visible($1) v`,[U(1)+'/other.jpg'])).rows[0].v===false);
+await as(1,`update profiles set photo_visibility='connections' where id=$1`,[U(1)]);
+r=await as(3,`select photo_path from friend_suggestions(50) where display_name='Asha_One'`); ok('connections-only hidden from stranger', r.rows[0].photo_path===null);
+ok('storage rule: stranger blocked', (await as(3,`select photo_object_visible($1) v`,[U(1)+'/a1.jpg'])).rows[0].v===false);
+await as(3,`select send_friend_request($1,null)`,[U(1)]); const r3=(await as(1,`select id from my_incoming_requests()`)).rows[0].id; await as(1,`select respond_friend_request($1,true)`,[r3]);
+r=await as(3,`select photo_path from my_friends() where display_name='Asha_One'`); ok('friend sees connections-only photo', r.rows[0].photo_path===U(1)+'/a1.jpg');
+await as(1,`select block_user($1)`,[U(3)]);
+ok('blocked cannot open photo', (await as(3,`select photo_object_visible($1) v`,[U(1)+'/a1.jpg'])).rows[0].v===false);
+await err('member cannot remove others photo', ()=>as(4,`select admin_remove_photo($1,'x')`,[U(1)]));
+await as(6,`select admin_remove_photo($1,'reported')`,[U(1)]);
+r=await as(1,`select photo_path from my_profile()`); ok('staff removed photo', r.rows[0].photo_path===null);
+r=await db.query(`select count(*)::int c from audit_log where action='photo:removed'`); ok('photo removal audited', r.rows[0].c===1);
+r=await as(1,`select display_name, photo_visibility from my_public_card()`); ok('public card', r.rows[0].photo_visibility==='connections');
+console.log(`${pass} passed, ${fail} failed`);
