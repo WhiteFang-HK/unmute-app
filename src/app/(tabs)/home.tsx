@@ -1,8 +1,9 @@
 import { Feather } from '@expo/vector-icons';
-import { Link, router } from 'expo-router';
+import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 
+import { PlotTwistCard } from '@/components/plot-twist';
 import { Card, Logo, Screen, Small } from '@/components/ui';
 import { useAuth } from '@/lib/auth';
 import { useUnreadCount } from '@/lib/notifications';
@@ -154,17 +155,7 @@ export default function Home() {
         ))}
       </View>
 
-      <Card style={{ marginTop: 12, borderWidth: 1, borderColor: C.line, gap: 10 }}>
-        <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-          <Text style={{ fontFamily: F.heavy, fontSize: 12, letterSpacing: 1.2, color: C.ember }}>PLOT TWIST · THIS WEEK</Text>
-        </View>
-        <Text style={{ fontFamily: F.display, fontSize: 21, lineHeight: 24, color: C.text }}>
-          Cook one dish you&apos;ve never made just for yourself.
-        </Text>
-        <Link href="/community" style={{ fontFamily: F.semi, fontSize: 13, color: C.soft }}>
-          Share it in Community, or don&apos;t.
-        </Link>
-      </Card>
+      <PlotTwistCard />
     </Screen>
   );
 }

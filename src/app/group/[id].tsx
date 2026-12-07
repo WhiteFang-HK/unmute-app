@@ -20,7 +20,7 @@ type Group = {
 
 export default function GroupScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { session } = useAuth();
+  const { session, profile } = useAuth();
   const uid = session!.user.id;
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
@@ -30,6 +30,9 @@ export default function GroupScreen() {
     [id],
   );
   const posts = useLoad(async () => must(await supabase.rpc('feed', { p_group: id })) as FeedPost[], [id]);
+  const modOf = useLoad(async () => ((must(await supabase.rpc('my_moderated_groups')) as { group_id: string }[] | null) ?? []).map((r) => r.group_id), []);
+  const isStaff = profile?.role === 'admin' || profile?.role === 'moderator';
+  const canModerate = isStaff || (modOf.data ?? []).includes(id);
 
   if (!group.data) return group.error ? <Screen><Header /><ErrorText>{group.error}</ErrorText></Screen> : <Loading />;
   const g = group.data;
@@ -97,6 +100,13 @@ export default function GroupScreen() {
                 onPress={join}
               />
             )}
+            {canModerate ? (
+              <Button
+                label={isStaff ? 'Moderate this group (staff)' : 'Moderate this group'}
+                kind="secondary"
+                onPress={() => router.push({ pathname: '/group-moderate/[id]', params: { id } })}
+              />
+            ) : null}
             <ErrorText>{err ?? posts.error}</ErrorText>
           </View>
         }

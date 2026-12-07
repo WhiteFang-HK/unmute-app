@@ -10,10 +10,10 @@ import { useLoad } from '@/lib/use-load';
 import { C, F } from '@/theme';
 
 export default function Compose() {
-  const params = useLocalSearchParams<{ group?: string }>();
+  const params = useLocalSearchParams<{ group?: string; text?: string }>();
   const { session } = useAuth();
   const [group, setGroup] = useState<string | undefined>(params.group);
-  const [body, setBody] = useState('');
+  const [body, setBody] = useState(typeof params.text === 'string' ? params.text.slice(0, 1500) : '');
   const [anon, setAnon] = useState(false);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
