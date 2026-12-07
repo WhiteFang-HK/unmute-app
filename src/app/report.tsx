@@ -1,8 +1,8 @@
-import { router, useLocalSearchParams } from 'expo-router';
+import { useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 
-import { Body, Button, ErrorText, Field, Header, Screen, Small, Title } from '@/components/ui';
+import { Body, Button, ErrorText, Field, Header, Screen, Small, Title, goBack } from '@/components/ui';
 import { friendlyError, supabase } from '@/lib/supabase';
 import { C, F } from '@/theme';
 
@@ -42,7 +42,7 @@ export default function Report() {
 
   if (done)
     return (
-      <Screen footer={<Button label="Done" onPress={() => router.back()} />}>
+      <Screen footer={<Button label="Done" onPress={() => goBack()} />}>
         <Header icon="close" />
         <Title style={{ marginTop: 24 }}>Thank you. We&apos;ve got it.</Title>
         <Body style={{ marginTop: 14 }}>
@@ -56,7 +56,7 @@ export default function Report() {
             style={{ marginTop: 20 }}
             onPress={async () => {
               await supabase.rpc('block_user', { p_target: user });
-              router.back();
+              goBack();
             }}
           />
         ) : null}

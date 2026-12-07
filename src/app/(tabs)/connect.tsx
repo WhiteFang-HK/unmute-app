@@ -5,8 +5,10 @@ import { Alert, FlatList, Pressable, RefreshControl, Text, TextInput, View } fro
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { colourFor } from '@/components/post-card';
-import { Avatar, Button, Chip, Empty, ErrorText, Small, s } from '@/components/ui';
+import { Avatar, Button, Chip, Empty, ErrorText, Small, s, timeAgo } from '@/components/ui';
 import { useAuth } from '@/lib/auth';
+import { INTENTS, type Intent } from '@/lib/constants';
+import { friendFiltersActive, loadPrefs } from '@/lib/prefs';
 import { friendlyError, supabase } from '@/lib/supabase';
 import { must, useLoad } from '@/lib/use-load';
 import { C, F } from '@/theme';
@@ -19,7 +21,33 @@ type Person = {
   bio: string | null;
   interests: string[];
   shared_count?: number;
+  photo_path?: string | null;
+  intent?: Intent | null;
 };
+
+type Match = {
+  match_id: string;
+  other_id: string;
+  display_name: string;
+  photo_path: string | null;
+  conversation_id: string;
+  last_body: string | null;
+  last_at: string;
+  unread: boolean;
+};
+
+function ToolButton({ label, onPress, color, dot }: { label: string; onPress: () => void; color: string; dot?: boolean }) {
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={dot ? `${label} (on)` : label}
+      onPress={onPress}
+      style={{ flexDirection: 'row', alignItems: 'center', gap: 6, height: 36, paddingHorizontal: 14, borderRadius: 18, borderWidth: 1, borderColor: C.border }}>
+      <Text style={{ fontFamily: F.bold, fontSize: 13, color }}>{label}</Text>
+      {dot ? <View style={{ width: 7, height: 7, borderRadius: 4, backgroundColor: color }} /> : null}
+    </Pressable>
+  );
+}
 
 export default function Connect() {
   const params = useLocalSearchParams<{ mode?: string }>();
@@ -57,10 +85,10 @@ function PersonCard({ p, color, children }: { p: Person; color: string; children
   return (
     <View style={{ padding: 16, borderRadius: 20, backgroundColor: C.surface, gap: 10 }}>
       <View style={{ flexDirection: 'row', gap: 12, alignItems: 'center' }}>
-        <Avatar name={p.display_name} color={colourFor(p.display_name)} size={52} />
+        <Avatar name={p.display_name} color={colourFor(p.display_name)} size={52} photo={p.photo_path} />
         <View style={{ flex: 1 }}>
           <Text style={{ fontFamily: F.display, fontSize: 19, color: C.text }}>{p.display_name}</Text>
-          <Small>{[p.age_range, p.city].filter(Boolean).join(' · ')}</Small>
+          <Small>{[p.age_range, p.city, p.intent ? INTENTS[p.intent] : null].filter(Boolean).join(' · ')}</Small>
         </View>
         <Pressable
           accessibilityRole="button"
@@ -88,6 +116,8 @@ function PersonCard({ p, color, children }: { p: Person; color: string; children
 function Friends() {
   const { profile } = useAuth();
   const list = useLoad(async () => must(await supabase.rpc('friend_suggestions', {})) as Person[], []);
+  const prefs = useLoad(loadPrefs, []);
+  const filtered = prefs.data ? friendFiltersActive(prefs.data) : false;
   const [noteFor, setNoteFor] = useState<string | null>(null);
   const [note, setNote] = useState('');
   const [err, setErr] = useState<string | null>(null);
@@ -110,7 +140,15 @@ function Friends() {
       keyExtractor={(p) => p.id}
       contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 30, gap: 10 }}
       refreshControl={<RefreshControl refreshing={list.refreshing} onRefresh={list.refresh} tintColor={C.ember} />}
-      ListHeaderComponent={<ErrorText>{err ?? list.error}</ErrorText>}
+      ListHeaderComponent={
+        <View style={{ gap: 6 }}>
+          <View style={{ flexDirection: 'row', gap: 8 }}>
+            <ToolButton label="My friends" color={C.friendship} onPress={() => router.push('/friends')} />
+            <ToolButton label="Filters" color={C.friendship} dot={filtered} onPress={() => router.push('/friend-filters')} />
+          </View>
+          <ErrorText>{err ?? list.error}</ErrorText>
+        </View>
+      }
       renderItem={({ item: p }) => (
         <PersonCard p={p} color={C.friendship}>
           {p.shared_count ? <Small style={{ color: C.friendship }}>{p.shared_count} shared {Number(p.shared_count) === 1 ? 'interest' : 'interests'}</Small> : null}
@@ -136,7 +174,13 @@ function Friends() {
         </PersonCard>
       )}
       ListEmptyComponent={
-        list.loaded ? <Empty icon="users" title="No new suggestions" body="As more members join, people who share your interests will show up here." /> : undefined
+        list.loaded ? (
+          <Empty
+            icon="users"
+            title="No new suggestions"
+            body={filtered ? 'Nobody new fits your filters right now. Try widening them.' : 'As more members join, people who share your interests will show up here.'}
+          />
+        ) : undefined
       }
     />
   );
@@ -145,6 +189,14 @@ function Friends() {
 function Dating() {
   const { profile } = useAuth();
   const list = useLoad(async () => (profile?.dating_on ? (must(await supabase.rpc('dating_suggestions', {})) as Person[]) : []), [profile?.dating_on]);
+  const matches = useLoad(async () => (profile?.dating_on ? (must(await supabase.rpc('my_matches')) as Match[]) : []), [profile?.dating_on]);
+  // Opening the Dating chip should always show fresh matches and people.
+  const { reload: reloadMatches } = matches;
+  const { reload: reloadPeople } = list;
+  useEffect(() => {
+    reloadMatches();
+    reloadPeople();
+  }, [reloadMatches, reloadPeople]);
   const [err, setErr] = useState<string | null>(null);
 
   if (!profile?.dating_on)
@@ -166,6 +218,7 @@ function Dating() {
     const { data, error } = await supabase.rpc('dating_respond', { p_to: p.id, p_like: like });
     if (error) return setErr(friendlyError(error));
     if (data) {
+      matches.reload();
       Alert.alert("It's a match", `You and ${p.display_name} both said yes.`, [
         { text: 'Later' },
         { text: 'Say hello', onPress: () => router.push({ pathname: '/chat/[id]', params: { id: data as string } }) },
@@ -179,7 +232,38 @@ function Dating() {
       keyExtractor={(p) => p.id}
       contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 30, gap: 10 }}
       refreshControl={<RefreshControl refreshing={list.refreshing} onRefresh={list.refresh} tintColor={C.ember} />}
-      ListHeaderComponent={<ErrorText>{err ?? list.error}</ErrorText>}
+      ListHeaderComponent={
+        <View style={{ gap: 10 }}>
+          <View style={{ flexDirection: 'row', gap: 8 }}>
+            <ToolButton label="Preferences" color={C.dating} dot={Boolean(profile.dating_intent)} onPress={() => router.push('/dating-preferences')} />
+          </View>
+          {matches.data?.length ? (
+            <View style={{ gap: 8 }}>
+              <Text style={{ fontFamily: F.heavy, fontSize: 12, letterSpacing: 1.2, color: C.muted }}>YOUR MATCHES</Text>
+              {matches.data.map((m) => (
+                <Pressable
+                  key={m.match_id}
+                  accessibilityRole="button"
+                  accessibilityLabel={`Open chat with ${m.display_name}${m.unread ? ', new message' : ''}`}
+                  onPress={() => router.push({ pathname: '/chat/[id]', params: { id: m.conversation_id } })}
+                  style={{ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12, borderRadius: 18, backgroundColor: C.surface }}>
+                  <Avatar name={m.display_name} color={colourFor(m.display_name)} photo={m.photo_path} size={44} />
+                  <View style={{ flex: 1 }}>
+                    <Text style={{ fontFamily: F.bold, fontSize: 15, color: C.text }}>{m.display_name}</Text>
+                    <Text numberOfLines={1} style={{ fontFamily: m.unread ? F.bold : F.body, fontSize: 13, color: m.last_body ? C.softer : C.dating }}>
+                      {m.last_body ?? 'Say hello'}
+                    </Text>
+                  </View>
+                  <Small style={{ fontSize: 12 }}>{timeAgo(m.last_at)}</Small>
+                  {m.unread ? <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: C.dating }} /> : null}
+                </Pressable>
+              ))}
+              <Text style={{ fontFamily: F.heavy, fontSize: 12, letterSpacing: 1.2, color: C.muted, marginTop: 8 }}>NEW PEOPLE</Text>
+            </View>
+          ) : null}
+          <ErrorText>{err ?? list.error ?? matches.error}</ErrorText>
+        </View>
+      }
       renderItem={({ item: p }) => (
         <PersonCard p={p} color={C.dating}>
           <View style={{ flexDirection: 'row', gap: 8 }}>

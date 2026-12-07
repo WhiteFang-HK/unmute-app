@@ -1,14 +1,14 @@
-import { router } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
 
-import { Body, Button, Card, ErrorText, Field, Header, Screen, Small, Title } from '@/components/ui';
+import { Body, Button, Card, ErrorText, Field, Header, Screen, Small, Title, goBack } from '@/components/ui';
 import { useAuth } from '@/lib/auth';
+import { removeAllMyPhotos } from '@/lib/photos';
 import { friendlyError, supabase } from '@/lib/supabase';
 import { C } from '@/theme';
 
 export default function DeleteAccount() {
-  const { signOut } = useAuth();
+  const { session, signOut } = useAuth();
   const [confirm, setConfirm] = useState('');
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
@@ -16,6 +16,8 @@ export default function DeleteAccount() {
   async function remove() {
     setBusy(true);
     setErr(null);
+    // Photos live in file storage, which the database can't clear, so remove them first.
+    if (session) await removeAllMyPhotos(session.user.id).catch(() => {});
     const { error } = await supabase.rpc('delete_my_account', { p_confirm: confirm.trim().toUpperCase() });
     setBusy(false);
     if (error) return setErr(friendlyError(error));
@@ -27,7 +29,7 @@ export default function DeleteAccount() {
       footer={
         <View style={{ gap: 10 }}>
           <Button label="Delete my account" onPress={remove} loading={busy} disabled={confirm.trim().toUpperCase() !== 'DELETE'} />
-          <Button label="Keep my account" kind="secondary" onPress={() => router.back()} />
+          <Button label="Keep my account" kind="secondary" onPress={() => goBack('/profile')} />
         </View>
       }>
       <Header icon="close" />

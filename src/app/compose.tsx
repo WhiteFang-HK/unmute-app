@@ -1,8 +1,8 @@
-import { router, useLocalSearchParams } from 'expo-router';
+import { useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Text, View } from 'react-native';
 
-import { Button, Chip, Empty, ErrorText, Field, Header, Screen, Small, Toggle, s } from '@/components/ui';
+import { Button, Chip, Empty, ErrorText, Field, Header, Screen, Small, Toggle, s, goBack } from '@/components/ui';
 import { useAuth } from '@/lib/auth';
 import { loadGroups } from '@/lib/data';
 import { friendlyError, supabase } from '@/lib/supabase';
@@ -35,13 +35,13 @@ export default function Compose() {
       setPending(true);
       return;
     }
-    router.back();
+    goBack('/community');
   }
 
   const joined = groups.data ?? [];
   if (pending)
     return (
-      <Screen footer={<Button label="Done" color={C.community} onPress={() => router.back()} />}>
+      <Screen footer={<Button label="Done" color={C.community} onPress={() => goBack('/community')} />}>
         <Header icon="close" />
         <Text style={{ fontFamily: F.display, fontSize: 30, lineHeight: 34, color: C.text, marginTop: 24 }}>Thanks for sharing.</Text>
         <Small style={{ marginTop: 12, fontSize: 15, lineHeight: 22 }}>

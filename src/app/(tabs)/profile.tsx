@@ -49,7 +49,7 @@ export default function Profile() {
   return (
     <Screen edges={['top']}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
-        <Avatar name={profile.display_name} color={colourFor(profile.display_name)} size={72} />
+        <Avatar name={profile.display_name} color={colourFor(profile.display_name)} size={72} photo={profile.photo_path} />
         <View style={{ flex: 1 }}>
           <Text accessibilityRole="header" style={{ fontFamily: F.display, fontSize: 26, letterSpacing: -0.6, color: C.text }}>
             {profile.display_name}
