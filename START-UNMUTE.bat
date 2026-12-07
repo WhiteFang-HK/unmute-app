@@ -17,9 +17,14 @@ if errorlevel 1 (
   pause
   exit /b
 )
-if not exist node_modules (
-  echo Downloading the app's building blocks. This takes 2-5 minutes the first time...
-  call npm install --no-audit --no-fund
+echo Checking the app's building blocks (2-5 minutes the first time, a few seconds after that^)...
+call npm install --no-audit --no-fund --loglevel=error
+if errorlevel 1 (
+  echo.
+  echo Something went wrong while downloading the building blocks.
+  echo Check your internet connection, then close this window and double-click START-UNMUTE again.
+  pause
+  exit /b
 )
 call npx expo whoami >nul 2>nul
 if errorlevel 1 (

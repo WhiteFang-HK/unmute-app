@@ -113,7 +113,7 @@ function Friends() {
       ListHeaderComponent={<ErrorText>{err ?? list.error}</ErrorText>}
       renderItem={({ item: p }) => (
         <PersonCard p={p} color={C.friendship}>
-          {p.shared_count ? <Small style={{ color: C.friendship }}>{p.shared_count} shared interests</Small> : null}
+          {p.shared_count ? <Small style={{ color: C.friendship }}>{p.shared_count} shared {Number(p.shared_count) === 1 ? 'interest' : 'interests'}</Small> : null}
           {noteFor === p.id ? (
             <View style={{ gap: 8 }}>
               <TextInput

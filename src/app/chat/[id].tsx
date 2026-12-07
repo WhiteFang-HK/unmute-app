@@ -25,6 +25,17 @@ export default function Chat() {
 
   const convo = useLoad(async () => (must(await supabase.rpc('my_conversations')) as Convo[]).find((c) => c.id === id) ?? null, [id]);
 
+  // Reading the chat counts as seeing its notifications (bell shouldn't count them).
+  function clearChatNotices() {
+    supabase
+      .from('notifications')
+      .update({ read_at: new Date().toISOString() })
+      .eq('kind', 'message')
+      .eq('link', `/chat/${id}`)
+      .is('read_at', null)
+      .then(() => {});
+  }
+
   useEffect(() => {
     let alive = true;
     supabase
@@ -39,6 +50,7 @@ export default function Chat() {
         setMsgs((data as unknown as Msg[]) ?? []);
       });
     supabase.rpc('mark_read', { p_conversation: id });
+    clearChatNotices();
 
     // Live updates: new messages appear without refreshing.
     const channel = supabase
@@ -47,6 +59,7 @@ export default function Chat() {
         const m = payload.new as Msg;
         setMsgs((cur) => (cur && !cur.some((x) => x.id === m.id) ? [...cur, m] : cur));
         supabase.rpc('mark_read', { p_conversation: id });
+        clearChatNotices();
       })
       .subscribe();
     return () => {
