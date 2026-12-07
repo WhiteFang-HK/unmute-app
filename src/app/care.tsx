@@ -1,5 +1,5 @@
 import { Feather } from '@expo/vector-icons';
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 
@@ -9,7 +9,16 @@ import { must, useLoad } from '@/lib/use-load';
 import { C, F } from '@/theme';
 
 type Article = { id: string; title: string; stage: string; minutes: number };
-type Pro = { id: string; name: string; kind: string; city: string | null; languages: string[]; areas: string[]; fee_text: string | null };
+type Pro = {
+  id: string;
+  name: string;
+  kind: string;
+  city: string | null;
+  languages: string[];
+  areas: string[];
+  fee_text: string | null;
+  offers_couples: boolean;
+};
 
 const STAGES = [
   ['all', 'All'],
@@ -21,10 +30,20 @@ const STAGES = [
 const KIND = { advocate: 'Family-law advocate', counsellor: 'Counsellor', psychologist: 'Psychologist' } as Record<string, string>;
 
 export default function Care() {
+  const { safe } = useLocalSearchParams<{ safe?: string }>();
   const [stage, setStage] = useState('all');
+  const [kind, setKind] = useState<string>('all');
+  const [lang, setLang] = useState<string>('all');
+  const [city, setCity] = useState<string>('all');
   const articles = useLoad(async () => must(await supabase.from('articles').select('id, title, stage, minutes').order('title')) as Article[], []);
-  const pros = useLoad(async () => must(await supabase.from('professionals').select('id, name, kind, city, languages, areas, fee_text').order('kind')) as Pro[], []);
+  const pros = useLoad(async () => must(await supabase.from('professionals').select('id, name, kind, city, languages, areas, fee_text, offers_couples').order('kind')) as Pro[], []);
   const shown = (articles.data ?? []).filter((a) => stage === 'all' || a.stage === stage);
+  const allPros = (pros.data ?? []).filter((p) => !(safe && p.offers_couples));
+  const langs = [...new Set(allPros.flatMap((p) => p.languages))].sort();
+  const cities = [...new Set(allPros.map((p) => p.city).filter(Boolean) as string[])].sort();
+  const proShown = allPros.filter(
+    (p) => (kind === 'all' || p.kind === kind) && (lang === 'all' || p.languages.includes(lang)) && (city === 'all' || p.city === city),
+  );
 
   return (
     <Screen>
@@ -36,6 +55,19 @@ export default function Care() {
           General information, not legal advice. For your situation, speak to a professional.
         </Small>
       </View>
+
+      <Pressable
+        accessibilityRole="button"
+        onPress={() => router.push('/care-journey')}
+        style={{ marginTop: 16, padding: 16, borderRadius: 18, backgroundColor: C.care, gap: 4 }}>
+        <Text style={{ fontFamily: F.display, fontSize: 19, color: C.ink }}>Find my next step</Text>
+        <Text style={{ fontFamily: F.semi, fontSize: 13, lineHeight: 18, color: C.ink }}>
+          3 quick questions. Get guides, who to talk to, and questions to ask. Nothing is saved.
+        </Text>
+      </Pressable>
+      <Pressable accessibilityRole="button" onPress={() => router.push('/care-journey')} style={{ marginTop: 8 }} hitSlop={6}>
+        <Text style={{ fontFamily: F.bold, fontSize: 13, color: C.emberLight }}>Don&apos;t feel safe? See helplines: 112 · 181 · 14490 · 14416</Text>
+      </Pressable>
 
       <Text style={sectionLabel}>GUIDES</Text>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 8 }}>
@@ -62,8 +94,30 @@ export default function Care() {
       </View>
 
       <Text style={sectionLabel}>PROFESSIONALS</Text>
-      <View style={{ gap: 8, marginTop: 8 }}>
-        {(pros.data ?? []).map((p) => (
+      {safe ? <Small style={{ marginTop: 6 }}>Showing advocates and counsellors who work one-to-one. Couples counselling is hidden.</Small> : null}
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 8 }}>
+        {[['all', 'All'], ['advocate', 'Advocates'], ['counsellor', 'Counsellors'], ['psychologist', 'Psychologists']].map(([v, l]) => (
+          <Chip key={v} label={l} selected={kind === v} onPress={() => setKind(v)} color={C.care} />
+        ))}
+      </View>
+      {langs.length > 1 ? (
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 8 }}>
+          <Chip label="Any language" selected={lang === 'all'} onPress={() => setLang('all')} color={C.care} />
+          {langs.map((l) => (
+            <Chip key={l} label={l} selected={lang === l} onPress={() => setLang(l)} color={C.care} />
+          ))}
+        </View>
+      ) : null}
+      {cities.length > 1 ? (
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 8 }}>
+          <Chip label="Any city" selected={city === 'all'} onPress={() => setCity('all')} color={C.care} />
+          {cities.map((c) => (
+            <Chip key={c} label={c} selected={city === c} onPress={() => setCity(c)} color={C.care} />
+          ))}
+        </View>
+      ) : null}
+      <View style={{ gap: 8, marginTop: 10 }}>
+        {proShown.map((p) => (
           <Pressable
             key={p.id}
             accessibilityRole="button"
@@ -77,6 +131,7 @@ export default function Care() {
             <Small style={{ color: C.softer }}>{p.areas.join(' · ')}</Small>
           </Pressable>
         ))}
+        {pros.loaded && !proShown.length ? <Empty icon="search" title="No one matches these filters" body="Try another language or city." /> : null}
       </View>
     </Screen>
   );

@@ -16,6 +16,7 @@ type Report = {
   post_id: string | null;
   reported: { display_name: string; status: string } | null;
   post: { body: string; review_state: string } | null;
+  pro: { name: string } | null;
 };
 type PendingPost = { id: string; group_name: string; body: string; is_anonymous: boolean; author_name: string; created_at: string };
 type Appeal = { id: string; user_id: string; display_name: string; member_status: string; message: string; created_at: string };
@@ -30,7 +31,7 @@ export default function Admin() {
       must(
         await supabase
           .from('reports')
-          .select('id, reason, details, status, created_at, reported_user_id, post_id, reported:profiles!reports_reported_user_id_fkey(display_name, status), post:posts(body, review_state)')
+          .select('id, reason, details, status, created_at, reported_user_id, post_id, reported:profiles!reports_reported_user_id_fkey(display_name, status), post:posts(body, review_state), pro:professionals(name)')
           .in('status', ['new', 'in_review'])
           .order('created_at'),
       ) as unknown as Report[],
@@ -146,6 +147,9 @@ export default function Admin() {
                   Member: {r.reported.display_name} ({r.reported.status})
                 </Text>
               ) : null}
+              {r.pro ? (
+                <Text style={{ fontFamily: F.bold, fontSize: 15, color: C.care }}>Professional: {r.pro.name}</Text>
+              ) : null}
               {r.post ? <Text style={{ fontFamily: F.body, fontSize: 14, color: C.softer }} numberOfLines={4}>Post: “{r.post.body}”</Text> : null}
               {r.details ? <Small>Reporter says: {r.details}</Small> : null}
               <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
@@ -171,6 +175,13 @@ export default function Admin() {
                         await supabase.rpc('admin_update_report', { p_report: r.id, p_status: 'actioned', p_reason: why });
                       })
                     }
+                  />
+                ) : null}
+                {r.pro ? (
+                  <Button
+                    label="Mark handled"
+                    style={{ height: 40 }}
+                    onPress={() => ask('Mark report handled', (why) => supabase.rpc('admin_update_report', { p_report: r.id, p_status: 'actioned', p_reason: why }) as unknown as Promise<unknown>)}
                   />
                 ) : null}
                 {r.reported_user_id ? (

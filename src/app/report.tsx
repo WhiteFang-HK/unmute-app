@@ -17,8 +17,23 @@ const REASONS = [
   ['other', 'Something else'],
 ] as const;
 
+// Reasons for reporting a professional in CARE (US-M15-02)
+const PRO_REASONS = [
+  ['unprofessional', 'Unprofessional or disrespectful behaviour'],
+  ['misleading', 'Misleading qualifications or fees'],
+  ['privacy', 'Shared my information without permission'],
+  ['money', 'Asked for money outside the agreed fee'],
+  ['other', 'Something else'],
+] as const;
+
 export default function Report() {
-  const { user, post, message, name } = useLocalSearchParams<{ user?: string; post?: string; message?: string; name?: string }>();
+  const { user, post, message, professional, name } = useLocalSearchParams<{
+    user?: string;
+    post?: string;
+    message?: string;
+    professional?: string;
+    name?: string;
+  }>();
   const [reason, setReason] = useState<string | null>(null);
   const [details, setDetails] = useState('');
   const [busy, setBusy] = useState(false);
@@ -32,6 +47,7 @@ export default function Report() {
       reported_user_id: user ?? null,
       post_id: post ?? null,
       message_id: message ?? null,
+      professional_id: professional ?? null,
       reason,
       details: details.trim() || null,
     });
@@ -46,8 +62,8 @@ export default function Report() {
         <Header icon="close" />
         <Title style={{ marginTop: 24 }}>Thank you. We&apos;ve got it.</Title>
         <Body style={{ marginTop: 14 }}>
-          Our team reviews every report. The person won&apos;t know who reported them. If you feel unsafe right now, call
-          112.
+          Our team reviews every report. {professional ? 'The professional' : 'The person'} won&apos;t know who reported them. If you
+          feel unsafe right now, call 112.
         </Body>
         {user ? (
           <Button
@@ -65,10 +81,10 @@ export default function Report() {
 
   return (
     <Screen footer={<Button label="Send report" onPress={submit} loading={busy} disabled={!reason} />}>
-      <Header icon="close" title={post ? 'Report post' : `Report ${name ?? 'member'}`} />
+      <Header icon="close" title={post ? 'Report post' : professional ? 'Report a concern' : `Report ${name ?? 'member'}`} />
       <Small style={{ marginTop: 6 }}>What&apos;s going on? Your report is private.</Small>
       <View accessibilityRole="radiogroup" style={{ gap: 8, marginTop: 14 }}>
-        {REASONS.map(([v, l]) => {
+        {(professional ? PRO_REASONS : REASONS).map(([v, l]) => {
           const on = reason === v;
           return (
             <Pressable
