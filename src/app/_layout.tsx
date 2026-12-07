@@ -112,6 +112,7 @@ function Routes() {
         <Stack.Screen name="notifications" />
         <Stack.Screen name="notification-settings" />
         <Stack.Screen name="friends" />
+        <Stack.Screen name="group-moderate/[id]" />
         <Stack.Screen name="friend-filters" />
         <Stack.Screen name="dating-preferences" />
         <Stack.Screen name="tour" options={{ presentation: 'fullScreenModal', gestureEnabled: false }} />

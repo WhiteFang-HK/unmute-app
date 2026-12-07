@@ -9,6 +9,7 @@ M=../migrations
 node safety.test.mjs $M/0001_unmute_schema.sql $M/0002_comment_privacy.sql $M/0003_safety.sql $M/0004_notifications.sql
 node notifications.test.mjs $M/0001_unmute_schema.sql $M/0002_comment_privacy.sql $M/0003_safety.sql $M/0004_notifications.sql
 node connect-photos.test.mjs $M/0001_unmute_schema.sql $M/0002_comment_privacy.sql $M/0003_safety.sql $M/0004_notifications.sql $M/0005_connect_depth_and_photos.sql
+node plot-twist-group-mods.test.mjs $M/0001_unmute_schema.sql $M/0002_comment_privacy.sql $M/0003_safety.sql $M/0004_notifications.sql $M/0005_connect_depth_and_photos.sql $M/0006_plot_twist_and_group_mods.sql
 ```
 
 Each prints `N passed, 0 failed`. Add a test file for every new migration.

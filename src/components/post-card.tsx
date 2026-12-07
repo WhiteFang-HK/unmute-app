@@ -22,6 +22,7 @@ export type FeedPost = {
   comment_count: number;
   my_strength: boolean;
   my_been_there: boolean;
+  author_is_mod?: boolean;
 };
 
 const PALETTE = [C.community, C.friendship, C.care, C.dating];
@@ -56,7 +57,14 @@ export function PostCard({ post, full, showGroup = true }: { post: FeedPost; ful
           <Avatar name={p.author_name} color={colourFor(p.author_name)} size={38} />
         )}
         <View style={{ flex: 1 }}>
-          <Text style={{ fontFamily: F.bold, fontSize: 15, color: C.text }}>{name}</Text>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+            <Text style={{ fontFamily: F.bold, fontSize: 15, color: C.text }}>{name}</Text>
+            {p.author_is_mod ? (
+              <View accessibilityLabel="Group moderator" style={{ paddingHorizontal: 6, paddingVertical: 1, borderRadius: 6, backgroundColor: C.community }}>
+                <Text style={{ fontFamily: F.heavy, fontSize: 10, letterSpacing: 0.5, color: C.ink }}>MODERATOR</Text>
+              </View>
+            ) : null}
+          </View>
           <Text style={{ fontFamily: F.body, fontSize: 12, color: C.muted }}>
             {showGroup ? `${p.group_name} · ` : ''}
             {timeAgo(p.created_at)}
