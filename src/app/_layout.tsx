@@ -117,6 +117,7 @@ function Routes() {
         <Stack.Screen name="group-moderate/[id]" />
         <Stack.Screen name="account" />
         <Stack.Screen name="consent-history" />
+        <Stack.Screen name="dashboard" />
         <Stack.Screen name="friend-filters" />
         <Stack.Screen name="dating-preferences" />
         <Stack.Screen name="tour" options={{ presentation: 'fullScreenModal', gestureEnabled: false }} />
