@@ -58,6 +58,12 @@ export function friendlyError(e: unknown): string {
   if (/sending (magic link|confirmation|recovery)? ?email|Error sending/i.test(msg)) {
     return 'In this test version, codes can only be emailed to the owner\'s address. Tap "Use a password instead" below.';
   }
+  if (/password should be at least|weak.?password/i.test(msg)) {
+    return 'Use a longer password: at least 10 characters.';
+  }
+  if (/token has expired|otp.*expired|invalid.*otp/i.test(msg)) {
+    return 'That code has expired or is wrong. Tap "Resend code".';
+  }
   const wait = msg.match(/only request this after (\d+) seconds?/i);
   if (wait) return `For your security, please wait ${wait[1]} seconds and try again.`;
   if (/rate limit|too many requests|over_(email_send|request)_rate_limit|429/i.test(msg)) {
