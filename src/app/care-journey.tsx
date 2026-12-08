@@ -13,7 +13,7 @@ import { C, F } from '@/theme';
 type Stage = 'deciding' | 'preparing' | 'underway' | 'after';
 type Topic = 'legal' | 'money' | 'children' | 'wellbeing' | 'safety' | 'family';
 type Safety = 'safe' | 'unsafe' | 'skip';
-type Article = { id: string; title: string; stage: Stage; minutes: number; topics: Topic[] };
+type Article = { id: string; title: string; stage: Stage; minutes: number; topics: Topic[]; published: boolean };
 
 const STAGES: [Stage, string, string][] = [
   ['deciding', 'Thinking it through', "I haven't decided yet"],
@@ -35,7 +35,7 @@ const WHO: Record<Topic, string> = {
   money: 'a family-law advocate',
   children: 'a counsellor (and an advocate for custody questions)',
   wellbeing: 'a counsellor or psychologist',
-  safety: 'the helplines below, then an advocate',
+  safety: 'a helpline first (see Helplines above), then an advocate',
   family: 'a counsellor',
 };
 
@@ -76,7 +76,7 @@ export default function CareJourney() {
   async function showPlan() {
     setErr(null);
     setBusy(true);
-    const { data, error } = await supabase.from('articles').select('id, title, stage, minutes, topics');
+    const { data, error } = await supabase.from('articles').select('id, title, stage, minutes, topics, published');
     setBusy(false);
     if (error) return setErr(friendlyError(error));
     const all = (data as Article[]) ?? [];
@@ -172,7 +172,9 @@ export default function CareJourney() {
               style={{ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14, borderRadius: 16, backgroundColor: C.surface }}>
               <View style={{ flex: 1 }}>
                 <Text style={{ fontFamily: F.bold, fontSize: 15, lineHeight: 20, color: C.text }}>{a.title}</Text>
-                <Small style={{ marginTop: 2 }}>{a.minutes} min read</Small>
+                <Small style={{ marginTop: 2 }}>
+                  {a.minutes} min read{a.published ? '' : ' · DRAFT, staff only until reviewed'}
+                </Small>
               </View>
               <Feather name="chevron-right" size={18} color={C.muted} />
             </Pressable>

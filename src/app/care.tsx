@@ -8,7 +8,7 @@ import { supabase } from '@/lib/supabase';
 import { must, useLoad } from '@/lib/use-load';
 import { C, F } from '@/theme';
 
-type Article = { id: string; title: string; stage: string; minutes: number };
+type Article = { id: string; title: string; stage: string; minutes: number; published: boolean };
 type Pro = {
   id: string;
   name: string;
@@ -35,7 +35,7 @@ export default function Care() {
   const [kind, setKind] = useState<string>('all');
   const [lang, setLang] = useState<string>('all');
   const [city, setCity] = useState<string>('all');
-  const articles = useLoad(async () => must(await supabase.from('articles').select('id, title, stage, minutes').order('title')) as Article[], []);
+  const articles = useLoad(async () => must(await supabase.from('articles').select('id, title, stage, minutes, published').order('title')) as Article[], []);
   const pros = useLoad(async () => must(await supabase.from('professionals').select('id, name, kind, city, languages, areas, fee_text, offers_couples').order('kind')) as Pro[], []);
   const shown = (articles.data ?? []).filter((a) => stage === 'all' || a.stage === stage);
   const allPros = (pros.data ?? []).filter((p) => !(safe && p.offers_couples));
@@ -85,7 +85,9 @@ export default function Care() {
             style={{ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14, borderRadius: 16, backgroundColor: C.surface }}>
             <View style={{ flex: 1 }}>
               <Text style={{ fontFamily: F.bold, fontSize: 15, lineHeight: 20, color: C.text }}>{a.title}</Text>
-              <Small style={{ marginTop: 2 }}>{a.minutes} min read</Small>
+              <Small style={{ marginTop: 2 }}>
+                {a.minutes} min read{a.published ? '' : ' · DRAFT, staff only until reviewed'}
+              </Small>
             </View>
             <Feather name="chevron-right" size={18} color={C.muted} />
           </Pressable>

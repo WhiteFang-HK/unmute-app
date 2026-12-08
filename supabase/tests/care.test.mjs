@@ -16,12 +16,16 @@ async function as(i,sql,p=[]){await db.exec(`reset role; select set_config('requ
 let pass=0,fail=0; const ok=(l,c)=>c?pass++:(fail++,console.log('FAIL',l));
 const err=async(l,f)=>{try{await f();fail++;console.log('FAIL (no error)',l)}catch(e){pass++}};
 for (const [i,n] of [[1,'Asha_One'],[2,'Ravi_Two'],[6,'Admin_Six']]) { await as(i,`select complete_basics($1,'1985-01-01','prefer_not','Pune','en')`,[n]); await as(i,`select set_stage('divorced')`); await as(i,`select set_interests(array[1,2,3]::smallint[])`); await as(i,`select finish_onboarding(true,true,true)`); }
-let r=await as(1,`select slug, topics from articles order by slug`);
-ok('9 guides visible', r.rows.length===9);
+let r=await as(1,`select slug from articles order by slug`);
+ok('members see only the 5 reviewed guides', r.rows.length===5);
+ok('members cannot see drafts', !r.rows.some(a=>['money-and-property-basics','looking-after-yourself','staying-safe','telling-family'].includes(a.slug)));
+r=await as(6,`select slug, topics, published from articles order by slug`);
+ok('staff see all 9 guides', r.rows.length===9);
+ok('4 starter guides are drafts', r.rows.filter(a=>!a.published).length===4);
 ok('every guide has a topic', r.rows.every(a=>a.topics.length>0));
 ok('safety guide present', r.rows.some(a=>a.slug==='staying-safe' && a.topics.includes('safety')));
 await err('bad topic refused', ()=>db.query(`update articles set topics=array['gossip'] where slug='first-hearing'`));
-r=await as(1,`select id from articles where topics && array['children','family'] and stage='preparing'`); ok('topic + stage match', r.rows.length===2);
+r=await as(6,`select id from articles where topics && array['children','family'] and stage='preparing'`); ok('topic + stage match', r.rows.length===2);
 r=await as(1,`select id, offers_couples from professionals`); ok('professionals have couples flag', r.rows.length===3 && r.rows.every(p=>p.offers_couples===false));
 const pro=r.rows[0].id;
 await as(1,`insert into reports (professional_id, reason, details) values ($1,'misleading','fee was double')`,[pro]);

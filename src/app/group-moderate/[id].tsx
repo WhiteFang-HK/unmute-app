@@ -68,7 +68,12 @@ export default function GroupModerate() {
       <Header title={group.data?.name ?? 'Group'} eyebrow="Moderate" tone={C.community} />
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 4 }}>
         {tabs.map(([k, label]) => (
-          <Chip key={k} label={label} selected={tab === k} onPress={() => setTab(k)} color={C.community} />
+          <Chip key={k} label={label} selected={tab === k} onPress={() => {
+              setTab(k);
+              queue.reload();
+              members.reload();
+            }}
+            color={C.community} />
         ))}
       </View>
       <ErrorText>{err ?? queue.error ?? members.error}</ErrorText>

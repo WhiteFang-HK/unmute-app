@@ -6,6 +6,20 @@ import { supabase } from '@/lib/supabase';
 import { must, useLoad } from '@/lib/use-load';
 import { C, F } from '@/theme';
 
+const REASON_LABEL: Record<string, string> = {
+  harassment: 'Harassment',
+  money: 'Asking for money',
+  sexual: 'Sexual content',
+  fake: 'Fake profile',
+  threats: 'Threats or violence',
+  private_info: 'Sharing private info',
+  underage: 'May be under 30',
+  unprofessional: 'Unprofessional behaviour',
+  misleading: 'Misleading qualifications or fees',
+  privacy: 'Shared information without permission',
+  other: 'Other',
+};
+
 type Report = {
   id: string;
   reason: string;
@@ -139,7 +153,7 @@ export default function Admin() {
           {(reports.data ?? []).map((r) => (
             <Card key={r.id} style={{ gap: 8 }}>
               <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-                <Text style={{ fontFamily: F.heavy, fontSize: 12, letterSpacing: 1, color: C.ember }}>{r.reason.replace('_', ' ').toUpperCase()}</Text>
+                <Text style={{ fontFamily: F.heavy, fontSize: 12, letterSpacing: 1, color: C.ember }}>{(REASON_LABEL[r.reason] ?? r.reason.replace('_', ' ')).toUpperCase()}</Text>
                 <Small>{timeAgo(r.created_at)}</Small>
               </View>
               {r.reported ? (
@@ -151,9 +165,10 @@ export default function Admin() {
                 <Text style={{ fontFamily: F.bold, fontSize: 15, color: C.care }}>Professional: {r.pro.name}</Text>
               ) : null}
               {r.post ? <Text style={{ fontFamily: F.body, fontSize: 14, color: C.softer }} numberOfLines={4}>Post: “{r.post.body}”</Text> : null}
+              {r.post && r.post.review_state !== 'published' ? <Small>Post is already {r.post.review_state}. Confirm or restore it.</Small> : null}
               {r.details ? <Small>Reporter says: {r.details}</Small> : null}
               <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-                {r.post_id ? (
+                {r.post_id && r.post?.review_state === 'published' ? (
                   <Button
                     label="Hide post"
                     style={{ height: 40 }}
@@ -164,6 +179,28 @@ export default function Admin() {
                       })
                     }
                   />
+                ) : null}
+                {r.post_id && r.post && r.post.review_state !== 'published' ? (
+                  <>
+                    <Button
+                      label="Keep hidden"
+                      style={{ height: 40 }}
+                      onPress={() =>
+                        ask('Keep post hidden', (why) => supabase.rpc('admin_update_report', { p_report: r.id, p_status: 'actioned', p_reason: why }) as unknown as Promise<unknown>)
+                      }
+                    />
+                    <Button
+                      label="Restore post"
+                      kind="secondary"
+                      style={{ height: 40 }}
+                      onPress={() =>
+                        ask('Restore post', async (why) => {
+                          await supabase.rpc('admin_moderate_post', { p_post: r.post_id, p_state: 'published', p_reason: why });
+                          await supabase.rpc('admin_update_report', { p_report: r.id, p_status: 'dismissed', p_reason: why });
+                        })
+                      }
+                    />
+                  </>
                 ) : null}
                 {r.reported_user_id ? (
                   <Button
