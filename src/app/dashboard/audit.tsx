@@ -29,6 +29,7 @@ function describe(a: string) {
     'group_mod:report:dismissed': 'Group moderator dismissed a report',
     'appeal:accept': 'Accepted an appeal',
     'appeal:reject': 'Rejected an appeal',
+    'role:bootstrap_admin': 'First admin set up after a reset',
   };
   if (exact[a]) return exact[a];
   const [area, ...rest] = a.split(':');

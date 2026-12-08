@@ -90,4 +90,20 @@ const keys=Object.keys(m).join(' ');
 ok('metrics hold counts only: no text, notes or stages', !/body|message|note|stage|name|email/.test(keys) && Object.values(m).every(v=>v===null || typeof v==='number' || /^\d{4}-/.test(String(v))));
 r=await db.query(`select last_seen_at from profiles where id=$1`,[U(2)]); ok('last seen rounded to the hour', new Date(r.rows[0].last_seen_at).getUTCMinutes()===0);
 await err('members cannot set last_seen directly', ()=>as(2,`update profiles set last_seen_at=now() where id=$1`,[U(2)]));
+
+// ---------- one-time first-admin switch (0012)
+await db.query(`insert into auth.users values ($1,'7@x')`,[U(7)]);
+ok('switch off by default: new account is a member', (await db.query(`select role from profiles where id=$1`,[U(7)])).rows[0].role==='member');
+await db.exec(`update app_settings set value='{"enabled":true}' where key='bootstrap_admin'`);
+await db.query(`insert into auth.users values ($1,'8@x')`,[U(8)]);
+ok('switch on but an admin exists: stays member', (await db.query(`select role from profiles where id=$1`,[U(8)])).rows[0].role==='member');
+await db.exec(`update profiles set role='member' where role='admin'`);
+await db.query(`insert into auth.users values ($1,'9@x')`,[U(9)]);
+ok('first account with no admin becomes admin', (await db.query(`select role from profiles where id=$1`,[U(9)])).rows[0].role==='admin');
+ok('switch turns itself off', (await db.query(`select value->>'enabled' e from app_settings where key='bootstrap_admin'`)).rows[0].e==='false');
+await db.exec(`update profiles set role='member' where role='admin'`);
+await db.query(`insert into auth.users values ('00000000-0000-0000-0000-000000000010','10@x')`);
+ok('only one account is promoted', (await db.query(`select role from profiles where id='00000000-0000-0000-0000-000000000010'`)).rows[0].role==='member');
+ok('promotion is audited', (await db.query(`select count(*)::int c from audit_log where action='role:bootstrap_admin'`)).rows[0].c===1);
+await err('members cannot turn the switch on', ()=>as(1,`update app_settings set value='{"enabled":true}' where key='bootstrap_admin'`).then(x=>{ if(x.affectedRows===0) throw new Error('no rows'); }));
 console.log(`${pass} passed, ${fail} failed`);
