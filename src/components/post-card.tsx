@@ -37,6 +37,12 @@ export function colourFor(name?: string | null) {
 
 export function PostCard({ post, full, showGroup = true }: { post: FeedPost; full?: boolean; showGroup?: boolean }) {
   const [p, setP] = useState(post);
+  // Take fresh data from the screen (after an edit or a reload); local state only covers quick reaction taps.
+  const [seen, setSeen] = useState(post);
+  if (post !== seen) {
+    setSeen(post);
+    setP(post);
+  }
   const name = p.is_anonymous ? (p.is_mine ? 'You (anonymous)' : 'Anonymous member') : p.author_name;
 
   async function react(kind: 'strength' | 'been_there') {

@@ -121,5 +121,9 @@ ok('consent history private', (await as(2,`select count(*)::int c from consents 
 
 // ---------- deleting an account removes support requests
 await as(2,`select delete_my_account('DELETE')`);
+ok('chat stays while one person remains', (await db.query(`select count(*)::int c from conversations where id=$1`,[C])).rows[0].c===1);
+await as(1,`select delete_my_account('DELETE')`);
+ok('empty chat removed once both have left', (await db.query(`select count(*)::int c from conversations where id=$1`,[C])).rows[0].c===0);
+ok('group chats are kept', (await db.query(`select count(*)::int c from conversations where kind='group'`)).rows[0].c>0);
 ok('support requests deleted with account', (await db.query(`select count(*)::int c from support_requests where user_id=$1`,[U(2)])).rows[0].c===0);
 console.log(`${pass} passed, ${fail} failed`);

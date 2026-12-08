@@ -10,8 +10,8 @@ node safety.test.mjs $M/0001_unmute_schema.sql $M/0002_comment_privacy.sql $M/00
 node notifications.test.mjs $M/0001_unmute_schema.sql $M/0002_comment_privacy.sql $M/0003_safety.sql $M/0004_notifications.sql
 node connect-photos.test.mjs $M/0001_unmute_schema.sql $M/0002_comment_privacy.sql $M/0003_safety.sql $M/0004_notifications.sql $M/0005_connect_depth_and_photos.sql
 node plot-twist-group-mods.test.mjs $M/0001_unmute_schema.sql $M/0002_comment_privacy.sql $M/0003_safety.sql $M/0004_notifications.sql $M/0005_connect_depth_and_photos.sql $M/0006_plot_twist_and_group_mods.sql
-node care.test.mjs $M/0001_unmute_schema.sql $M/0002_comment_privacy.sql $M/0003_safety.sql $M/0004_notifications.sql $M/0005_connect_depth_and_photos.sql $M/0006_plot_twist_and_group_mods.sql $M/0007_full_care.sql $M/0008_care_guide_drafts.sql $M/0009_hardening.sql
-node hardening.test.mjs $M/0001_unmute_schema.sql $M/0002_comment_privacy.sql $M/0003_safety.sql $M/0004_notifications.sql $M/0005_connect_depth_and_photos.sql $M/0006_plot_twist_and_group_mods.sql $M/0007_full_care.sql $M/0008_care_guide_drafts.sql $M/0009_hardening.sql
+node care.test.mjs $M/0001_unmute_schema.sql $M/0002_comment_privacy.sql $M/0003_safety.sql $M/0004_notifications.sql $M/0005_connect_depth_and_photos.sql $M/0006_plot_twist_and_group_mods.sql $M/0007_full_care.sql $M/0008_care_guide_drafts.sql $M/0009_hardening.sql $M/0010_tidy_empty_chats.sql
+node hardening.test.mjs $M/0001_unmute_schema.sql $M/0002_comment_privacy.sql $M/0003_safety.sql $M/0004_notifications.sql $M/0005_connect_depth_and_photos.sql $M/0006_plot_twist_and_group_mods.sql $M/0007_full_care.sql $M/0008_care_guide_drafts.sql $M/0009_hardening.sql $M/0010_tidy_empty_chats.sql
 ```
 
 Each prints `N passed, 0 failed`. Add a test file for every new migration.
