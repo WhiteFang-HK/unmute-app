@@ -11,18 +11,10 @@ export type GroupRow = {
   members: number;
 };
 
-export async function loadGroups(uid: string): Promise<GroupRow[]> {
-  const groups = must(await supabase.from('groups').select('id, slug, name, description, access, group_members(user_id, status)').order('name'));
-  return (groups as any[]).map((g) => {
-    const mine = g.group_members.find((m: any) => m.user_id === uid);
-    return {
-      ...g,
-      my_status: mine?.status ?? null,
-      members: g.group_members.filter((m: any) => m.status === 'approved').length,
-    };
-  });
+/** Every group with its member count and my status. Member lists stay private (US-SEC-01). */
+export async function loadGroups(_uid?: string): Promise<GroupRow[]> {
+  return must(await supabase.rpc('group_directory')) as GroupRow[];
 }
-
 
 export type Convo = {
   id: string;
