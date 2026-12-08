@@ -4,6 +4,7 @@ import { createClient } from '@supabase/supabase-js';
 import { AppState, Platform } from 'react-native';
 
 import { SUPABASE_PUBLISHABLE_KEY, SUPABASE_URL } from './config';
+import { secureSessionStorage } from './secure-session';
 
 const url = process.env.EXPO_PUBLIC_SUPABASE_URL || SUPABASE_URL;
 const key = process.env.EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY || SUPABASE_PUBLISHABLE_KEY;
@@ -14,7 +15,7 @@ export const isConfigured = Boolean(url && key);
 // the app shows a "finish setup" screen in that case.
 export const supabase = createClient(url ?? 'https://example.supabase.co', key ?? 'missing-key', {
   auth: {
-    storage: localStorage,
+    storage: secureSessionStorage,
     autoRefreshToken: true,
     persistSession: true,
     detectSessionInUrl: false,
@@ -46,10 +47,22 @@ export function friendlyError(e: unknown): string {
     NOT_EDITABLE: "This post can't be edited any more.",
     SUPPORT_LIMIT: "You've sent several messages to support today. We'll reply to those first.",
     NOT_ALLOWED: "You can't do that here.",
+    COMMENT_LIMIT: "You've replied a lot in the last hour. Take a short break and come back.",
+    DUPLICATE_COMMENT: 'You already replied with these words.',
+    ENQUIRY_LIMIT: "You've sent several enquiries today. Try again tomorrow.",
+    ENQUIRY_REPEAT: 'You already contacted this professional this week. Give them a few days to reply.',
+    REPORT_LIMIT: "You've sent a lot of reports today. If you're in danger, call 112.",
+    LIKE_LIMIT: "That's enough for today. New suggestions tomorrow.",
     duplicate: 'That name is taken. Try another.',
   };
   if (/sending (magic link|confirmation|recovery)? ?email|Error sending/i.test(msg)) {
     return 'In this test version, codes can only be emailed to the owner\'s address. Tap "Use a password instead" below.';
+  }
+  if (/password should be at least|weak.?password/i.test(msg)) {
+    return 'Use a longer password: at least 10 characters.';
+  }
+  if (/token has expired|otp.*expired|invalid.*otp/i.test(msg)) {
+    return 'That code has expired or is wrong. Tap "Resend code".';
   }
   const wait = msg.match(/only request this after (\d+) seconds?/i);
   if (wait) return `For your security, please wait ${wait[1]} seconds and try again.`;

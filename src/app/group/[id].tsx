@@ -15,18 +15,18 @@ type Group = {
   description: string;
   access: 'open' | 'restricted';
   rules: string[];
-  group_members: { user_id: string; status: string }[];
+  members: number;
+  my_status: 'approved' | 'pending' | null;
 };
 
 export default function GroupScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { session, profile } = useAuth();
-  const uid = session!.user.id;
+  const { profile } = useAuth();
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
 
   const group = useLoad(
-    async () => must(await supabase.from('groups').select('id, name, description, access, rules, group_members(user_id, status)').eq('id', id).single()) as Group,
+    async () => ((must(await supabase.rpc('group_directory', { p_group: id })) as Group[])[0] ?? null) as Group,
     [id],
   );
   const posts = useLoad(async () => must(await supabase.rpc('feed', { p_group: id })) as FeedPost[], [id]);
@@ -36,8 +36,8 @@ export default function GroupScreen() {
 
   if (!group.data) return group.error ? <Screen><Header /><ErrorText>{group.error}</ErrorText></Screen> : <Loading />;
   const g = group.data;
-  const mine = g.group_members.find((m) => m.user_id === uid)?.status;
-  const count = g.group_members.filter((m) => m.status === 'approved').length;
+  const mine = g.my_status;
+  const count = g.members;
 
   async function join() {
     setBusy(true);

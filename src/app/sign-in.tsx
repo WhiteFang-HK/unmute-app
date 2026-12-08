@@ -20,7 +20,7 @@ export default function SignIn() {
 
   const creating = mode === 'create';
   const emailOk = /^\S+@\S+\.\S+$/.test(email.trim());
-  const valid = emailOk && (!usePassword || password.length >= 8) && (!creating || agreed);
+  const valid = emailOk && (!usePassword || password.length >= (creating ? 10 : 6)) && (!creating || agreed);
 
   async function go() {
     setBusy(true);
@@ -51,7 +51,7 @@ export default function SignIn() {
       <View style={{ gap: 14, marginTop: 12 }}>
         <Eyebrow>{creating ? 'Step 1 of 5' : 'Welcome back'}</Eyebrow>
         <Title>{creating ? 'Create your account.' : 'Sign in.'}</Title>
-        <Body>{usePassword ? 'Use at least 8 characters.' : "We'll email you a 6-digit code. No password needed."}</Body>
+        <Body>{usePassword ? (creating ? 'Use at least 10 characters.' : 'Enter your password.') : "We'll email you a sign-in code. It works for 10 minutes."}</Body>
         <Field
           label="Email"
           value={email}
