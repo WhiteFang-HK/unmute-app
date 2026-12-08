@@ -1,6 +1,6 @@
-import { useLocalSearchParams } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { Text, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 
 import { Body, Button, Card, Chip, ErrorText, Field, Header, Loading, Screen, Small, s } from '@/components/ui';
 import { friendlyError, supabase } from '@/lib/supabase';
@@ -73,6 +73,13 @@ export default function ProfessionalScreen() {
               <ErrorText>{err}</ErrorText>
             </>
           )}
+          <Small style={{ fontSize: 12 }}>Listings are verified by UNMUTE. Information here is not legal or medical advice.</Small>
+          <Pressable
+            accessibilityRole="button"
+            hitSlop={6}
+            onPress={() => router.push({ pathname: '/report', params: { professional: p.id, name: p.name } })}>
+            <Text style={{ fontFamily: F.bold, fontSize: 13, color: C.soft }}>Report a concern about this professional</Text>
+          </Pressable>
         </View>
       ) : null}
     </Screen>

@@ -101,6 +101,7 @@ function Routes() {
         <Stack.Screen name="dating-policy" />
         <Stack.Screen name="report" options={{ presentation: 'modal' }} />
         <Stack.Screen name="care" />
+        <Stack.Screen name="care-journey" />
         <Stack.Screen name="article/[id]" />
         <Stack.Screen name="professional/[id]" />
         <Stack.Screen name="edit-profile" />
