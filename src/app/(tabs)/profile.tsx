@@ -45,6 +45,7 @@ export default function Profile() {
   ];
   if (profile.role === 'admin' || profile.role === 'moderator') {
     links.push(['Moderation', 'Staff only', () => router.push('/admin'), C.ember]);
+    links.push(['Staff dashboard', 'Best on a laptop', () => router.push('/dashboard'), C.ember]);
   }
 
   return (

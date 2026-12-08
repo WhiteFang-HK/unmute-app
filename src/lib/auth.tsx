@@ -79,6 +79,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       if (resumed) setWelcomeBack(true);
       me.deactivated_at = null;
     }
+    // For pilot metrics: one timestamp per member, rounded to the hour (no activity detail).
+    if (me) supabase.rpc('touch_last_seen').then(() => {});
     setProfileFailed(Boolean(error));
     setProfile(me);
     return me;
