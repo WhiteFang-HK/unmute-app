@@ -19,6 +19,7 @@ import { useEffect } from 'react';
 import { Loading } from '@/components/ui';
 import { AuthProvider, useAuth } from '@/lib/auth';
 import { listenForTaps, registerForPush } from '@/lib/push';
+import { rememberDashboardVisit } from '@/lib/return-to';
 import { isConfigured } from '@/lib/supabase';
 import { C } from '@/theme';
 
@@ -28,6 +29,9 @@ const theme = {
   ...DarkTheme,
   colors: { ...DarkTheme.colors, background: C.ink, card: C.ink, text: C.text, primary: C.ember, border: C.line },
 };
+
+// Must run before the router redirects a signed-out visitor away from /dashboard.
+rememberDashboardVisit();
 
 export default function RootLayout() {
   const [fontsLoaded] = useFonts({

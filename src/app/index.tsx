@@ -4,6 +4,7 @@ import { Text, View } from 'react-native';
 
 import { Body, Button, Loading, Screen } from '@/components/ui';
 import { useAuth } from '@/lib/auth';
+import { clearReturnTo, peekReturnTo } from '@/lib/return-to';
 import { isConfigured } from '@/lib/supabase';
 import { C, F } from '@/theme';
 
@@ -13,6 +14,12 @@ export default function Index() {
   // If the profile hasn't arrived after a few seconds, offer a way out instead of spinning forever.
   const waitingFor = session && !profile ? session.user.id : null;
   const [slowFor, setSlowFor] = useState<string | null>(null);
+  // A dashboard link opened while signed out: go there once signed in and set up.
+  const [returnTo] = useState(peekReturnTo);
+  const ready = Boolean(profile && profile.status !== 'suspended' && profile.onboarding_step === 'done');
+  useEffect(() => {
+    if (ready && returnTo) clearReturnTo();
+  }, [ready, returnTo]);
   const slow = waitingFor !== null && slowFor === waitingFor;
   useEffect(() => {
     if (!waitingFor) return;
@@ -39,5 +46,6 @@ export default function Index() {
   }
   if (profile.status === 'suspended') return <Redirect href="/restricted" />;
   if (profile.onboarding_step !== 'done') return <Redirect href="/onboarding" />;
+  if (returnTo) return <Redirect href={returnTo as never} />;
   return <Redirect href="/home" />;
 }
