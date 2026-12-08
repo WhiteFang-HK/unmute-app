@@ -1,8 +1,8 @@
-import { Feather } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, Share, Text, View } from 'react-native';
+import { Share, Text, View } from 'react-native';
 
+import { LinkRow } from '@/components/link-row';
 import { Body, ErrorText, Header, Screen, Small, Toggle } from '@/components/ui';
 import { useAuth } from '@/lib/auth';
 import { friendlyError, supabase } from '@/lib/supabase';
@@ -66,6 +66,7 @@ export default function Privacy() {
 
       <View style={{ borderRadius: 18, backgroundColor: C.surface, paddingHorizontal: 14, marginTop: 16 }}>
         <LinkRow icon="eye" title="Preview as others" sub="See exactly what other members see" onPress={() => router.push('/preview')} />
+        <LinkRow icon="check-square" title="My consents" sub="What you agreed to, which version and when" onPress={() => router.push('/consent-history')} />
         <LinkRow
           icon="download"
           title={exporting ? 'Preparing your data…' : 'Download my data'}
@@ -78,32 +79,3 @@ export default function Privacy() {
   );
 }
 
-function LinkRow({
-  icon,
-  title,
-  sub,
-  onPress,
-  danger,
-  last,
-}: {
-  icon: 'eye' | 'download' | 'trash-2';
-  title: string;
-  sub: string;
-  onPress: () => void;
-  danger?: boolean;
-  last?: boolean;
-}) {
-  return (
-    <Pressable
-      accessibilityRole="button"
-      onPress={onPress}
-      style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 14, borderBottomWidth: last ? 0 : 1, borderBottomColor: C.line }}>
-      <Feather name={icon} size={18} color={danger ? C.emberLight : C.soft} />
-      <View style={{ flex: 1 }}>
-        <Text style={{ fontFamily: F.bold, fontSize: 15, color: danger ? C.emberLight : C.text }}>{title}</Text>
-        <Small style={{ fontSize: 12, marginTop: 2 }}>{sub}</Small>
-      </View>
-      <Feather name="chevron-right" size={18} color={C.muted} />
-    </Pressable>
-  );
-}

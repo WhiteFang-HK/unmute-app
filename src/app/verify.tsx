@@ -6,12 +6,19 @@ import { Body, Button, ErrorText, Eyebrow, Field, Header, Screen, Title } from '
 import { friendlyError, supabase } from '@/lib/supabase';
 import { C, F } from '@/theme';
 
+const MAX_MISSES = 5;
+const LOCK_MS = 5 * 60 * 1000;
+
 export default function Verify() {
   const { email } = useLocalSearchParams<{ email: string }>();
   const [code, setCode] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [wait, setWait] = useState(30);
+  const [misses, setMisses] = useState(0);
+  const [lockedUntil, setLockedUntil] = useState(0);
+  const [now, setNow] = useState(() => Date.now());
+  const locked = lockedUntil > now;
 
   useEffect(() => {
     if (wait <= 0) return;
@@ -19,24 +26,58 @@ export default function Verify() {
     return () => clearTimeout(t);
   }, [wait]);
 
+  // While locked, tick once a second so the button unlocks by itself.
+  useEffect(() => {
+    if (!locked) return;
+    const t = setTimeout(() => setNow(Date.now()), 1000);
+    return () => clearTimeout(t);
+  }, [locked, now]);
+
   async function verify() {
+    if (locked) return;
     setBusy(true);
     setError(null);
     const { error: e } = await supabase.auth.verifyOtp({ email, token: code.trim(), type: 'email' });
     setBusy(false);
-    if (e) return setError(e.message.includes('expired') || e.message.includes('invalid') ? 'That code is wrong or has expired.' : friendlyError(e));
+    if (e) {
+      const wrong = /expired|invalid/i.test(e.message);
+      if (wrong) {
+        const n = misses + 1;
+        setMisses(n);
+        if (n >= MAX_MISSES) {
+          setLockedUntil(Date.now() + LOCK_MS);
+          setNow(Date.now());
+          setMisses(0);
+          setCode('');
+          return setError('Too many wrong codes. Please try again in 5 minutes, or request a new code then.');
+        }
+        return setError(`That code is wrong or has expired. ${MAX_MISSES - n} ${MAX_MISSES - n === 1 ? 'try' : 'tries'} left.`);
+      }
+      return setError(friendlyError(e));
+    }
     router.replace('/');
   }
 
   async function resend() {
     setError(null);
     const { error: e } = await supabase.auth.signInWithOtp({ email });
-    if (e) setError(friendlyError(e));
-    else setWait(60);
+    if (e) {
+      setError(friendlyError(e));
+      const s = e.message.match(/after (\d+) seconds?/i);
+      if (s) setWait(Number(s[1]));
+      return;
+    }
+    setWait(60);
+    setCode('');
   }
 
   return (
-    <Screen footer={<Button label="Verify & continue" onPress={verify} loading={busy} disabled={code.trim().length < 6} />}>
+    <Screen footer={<Button
+          label={locked ? `Try again in ${Math.ceil((lockedUntil - now) / 60000)} min` : 'Verify & continue'}
+          onPress={verify}
+          loading={busy}
+          disabled={locked || code.trim().length < 6}
+        />}>
       <Header back />
       <View style={{ gap: 14, marginTop: 12 }}>
         <Eyebrow>Step 1 of 5</Eyebrow>
@@ -54,8 +95,8 @@ export default function Verify() {
           autoFocus
         />
         <ErrorText>{error}</ErrorText>
-        <Pressable accessibilityRole="button" disabled={wait > 0} onPress={resend}>
-          <Text style={{ fontFamily: F.semi, fontSize: 14, color: wait > 0 ? C.muted : C.ember }}>
+        <Pressable accessibilityRole="button" disabled={wait > 0 || locked} onPress={resend}>
+          <Text style={{ fontFamily: F.semi, fontSize: 14, color: wait > 0 || locked ? C.muted : C.ember }}>
             {wait > 0 ? `Resend code in 0:${String(wait).padStart(2, '0')}` : 'Resend code'}
           </Text>
         </Pressable>

@@ -31,13 +31,17 @@ type Report = {
   reported: { display_name: string; status: string } | null;
   post: { body: string; review_state: string } | null;
   pro: { name: string } | null;
+  message_body: string | null;
 };
+type SupportReq = { id: string; display_name: string; topic: string; message: string; created_at: string };
+const TOPIC: Record<string, string> = { account: 'Account', safety: 'Safety worry', bug: 'Something broken', feedback: 'Idea or feedback', other: 'Other' };
 type PendingPost = { id: string; group_name: string; body: string; is_anonymous: boolean; author_name: string; created_at: string };
 type Appeal = { id: string; user_id: string; display_name: string; member_status: string; message: string; created_at: string };
 type Pending = { group_id: string; user_id: string; groups: { name: string } | null; profiles: { display_name: string } | null };
 
 export default function Admin() {
-  const [tab, setTab] = useState<'reports' | 'posts' | 'joins' | 'appeals'>('reports');
+  const [tab, setTab] = useState<'reports' | 'posts' | 'joins' | 'appeals' | 'support'>('reports');
+  const support = useLoad(async () => must(await supabase.rpc('admin_support_requests')) as SupportReq[], []);
   const posts = useLoad(async () => must(await supabase.rpc('admin_pending_posts')) as PendingPost[], []);
   const appeals = useLoad(async () => must(await supabase.rpc('admin_open_appeals')) as Appeal[], []);
   const reports = useLoad(
@@ -45,7 +49,7 @@ export default function Admin() {
       must(
         await supabase
           .from('reports')
-          .select('id, reason, details, status, created_at, reported_user_id, post_id, reported:profiles!reports_reported_user_id_fkey(display_name, status), post:posts(body, review_state), pro:professionals(name)')
+          .select('id, reason, details, status, created_at, reported_user_id, post_id, reported:profiles!reports_reported_user_id_fkey(display_name, status), post:posts(body, review_state), pro:professionals(name), message_body')
           .in('status', ['new', 'in_review'])
           .order('created_at'),
       ) as unknown as Report[],
@@ -77,8 +81,37 @@ export default function Admin() {
         <Chip label={`Posts to review · ${posts.data?.length ?? 0}`} selected={tab === 'posts'} onPress={() => setTab('posts')} />
         <Chip label={`Join requests · ${joins.data?.length ?? 0}`} selected={tab === 'joins'} onPress={() => setTab('joins')} />
         <Chip label={`Appeals · ${appeals.data?.length ?? 0}`} selected={tab === 'appeals'} onPress={() => setTab('appeals')} />
+        <Chip label={`Support · ${support.data?.length ?? 0}`} selected={tab === 'support'} onPress={() => setTab('support')} />
       </View>
-      <ErrorText>{reports.error ?? joins.error ?? posts.error ?? appeals.error}</ErrorText>
+      <ErrorText>{reports.error ?? joins.error ?? posts.error ?? appeals.error ?? support.error}</ErrorText>
+
+      {tab === 'support' ? (
+        <View style={{ gap: 10, marginTop: 12 }}>
+          {(support.data ?? []).map((r) => (
+            <Card key={r.id} style={{ gap: 8 }}>
+              <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+                <Text style={{ fontFamily: F.heavy, fontSize: 12, letterSpacing: 1, color: r.topic === 'safety' ? C.emberLight : C.ember }}>
+                  {(TOPIC[r.topic] ?? r.topic).toUpperCase()}
+                </Text>
+                <Small>{timeAgo(r.created_at)}</Small>
+              </View>
+              <Text style={{ fontFamily: F.bold, fontSize: 15, color: C.text }}>From {r.display_name}</Text>
+              <Text style={{ fontFamily: F.body, fontSize: 15, lineHeight: 22, color: C.softer }}>{r.message}</Text>
+              <Button
+                label="Mark resolved"
+                style={{ height: 40 }}
+                onPress={() =>
+                  confirmAction('Mark resolved?', 'This is recorded in the audit log.', 'Confirm', async () => {
+                    await supabase.rpc('admin_close_support', { p_id: r.id, p_reason: 'Resolved' });
+                    support.reload();
+                  })
+                }
+              />
+            </Card>
+          ))}
+          {support.loaded && !support.data?.length ? <Empty icon="check-circle" title="No open support requests" /> : null}
+        </View>
+      ) : null}
 
       {tab === 'posts' ? (
         <View style={{ gap: 10, marginTop: 12 }}>
@@ -165,6 +198,11 @@ export default function Admin() {
                 <Text style={{ fontFamily: F.bold, fontSize: 15, color: C.care }}>Professional: {r.pro.name}</Text>
               ) : null}
               {r.post ? <Text style={{ fontFamily: F.body, fontSize: 14, color: C.softer }} numberOfLines={4}>Post: “{r.post.body}”</Text> : null}
+              {r.message_body ? (
+                <Text style={{ fontFamily: F.body, fontSize: 14, color: C.softer }} numberOfLines={6}>
+                  Message: “{r.message_body}”
+                </Text>
+              ) : null}
               {r.post && r.post.review_state !== 'published' ? <Small>Post is already {r.post.review_state}. Confirm or restore it.</Small> : null}
               {r.details ? <Small>Reporter says: {r.details}</Small> : null}
               <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>

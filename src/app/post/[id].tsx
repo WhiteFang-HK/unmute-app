@@ -1,10 +1,10 @@
 import { Feather } from '@expo/vector-icons';
-import { useLocalSearchParams } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { FlatList, Pressable, Text, TextInput, View } from 'react-native';
 
 import { PostCard, colourFor, type FeedPost } from '@/components/post-card';
-import { Avatar, Empty, ErrorText, Header, Loading, Screen, s, timeAgo, goBack } from '@/components/ui';
+import { Avatar, Empty, ErrorText, Header, Loading, Screen, confirmAction, s, timeAgo, goBack } from '@/components/ui';
 import { friendlyError, supabase } from '@/lib/supabase';
 import { must, useLoad } from '@/lib/use-load';
 import { C, F } from '@/theme';
@@ -36,9 +36,12 @@ export default function PostScreen() {
     post.reload();
   }
 
-  async function removePost() {
-    await supabase.from('posts').delete().eq('id', id);
-    goBack('/community');
+  function removePost() {
+    confirmAction('Delete this post?', 'It and its replies will be removed for everyone. This cannot be undone.', 'Delete', async () => {
+      const { error } = await supabase.from('posts').delete().eq('id', id);
+      if (error) return setErr(friendlyError(error));
+      goBack('/community');
+    });
   }
 
   if (!post.loaded) return <Loading />;
@@ -76,11 +79,28 @@ export default function PostScreen() {
           </Pressable>
         </View>
       }>
-      <Header title={post.data.group_name} tone={C.community} right={post.data.is_mine ? (
-        <Pressable accessibilityRole="button" accessibilityLabel="Delete my post" onPress={removePost} hitSlop={8}>
-          <Feather name="trash-2" size={19} color={C.muted} />
-        </Pressable>
-      ) : undefined} />
+      <Header
+        title={post.data.group_name}
+        tone={C.community}
+        right={
+          post.data.is_mine ? (
+            <View style={{ flexDirection: 'row', gap: 14 }}>
+              {post.data.can_edit ? (
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel="Edit my post"
+                  onPress={() => router.push({ pathname: '/compose', params: { edit: id } })}
+                  hitSlop={8}>
+                  <Feather name="edit-2" size={19} color={C.muted} />
+                </Pressable>
+              ) : null}
+              <Pressable accessibilityRole="button" accessibilityLabel="Delete my post" onPress={removePost} hitSlop={8}>
+                <Feather name="trash-2" size={19} color={C.muted} />
+              </Pressable>
+            </View>
+          ) : undefined
+        }
+      />
       <FlatList
         data={comments.data ?? []}
         keyExtractor={(c) => c.id}

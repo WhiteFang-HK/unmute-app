@@ -23,6 +23,8 @@ export type FeedPost = {
   my_strength: boolean;
   my_been_there: boolean;
   author_is_mod?: boolean;
+  edited_at?: string | null;
+  can_edit?: boolean;
 };
 
 const PALETTE = [C.community, C.friendship, C.care, C.dating];
@@ -68,6 +70,7 @@ export function PostCard({ post, full, showGroup = true }: { post: FeedPost; ful
           <Text style={{ fontFamily: F.body, fontSize: 12, color: C.muted }}>
             {showGroup ? `${p.group_name} · ` : ''}
             {timeAgo(p.created_at)}
+            {p.edited_at ? ' · edited' : ''}
             {p.review_state !== 'published' ? ` · ${p.review_state === 'pending' ? 'Waiting for review' : 'Hidden by moderators'}` : ''}
           </Text>
         </View>

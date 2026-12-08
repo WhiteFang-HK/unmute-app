@@ -39,6 +39,7 @@ export default function Profile() {
     ['Privacy & visibility', '', () => router.push('/privacy')],
     ['Blocked members', '', () => router.push('/blocked')],
     ['Notifications', '', () => router.push('/notification-settings')],
+    ['Account & help', '', () => router.push('/account')],
     ['Welcome tour', 'Replay', () => router.push('/tour')],
     ['UNMUTE CARE', 'Open', () => router.push('/care'), C.care],
   ];
@@ -100,7 +101,7 @@ export default function Profile() {
       </View>
 
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginTop: 16 }}>
-        <Pressable accessibilityRole="button" onPress={signOut}>
+        <Pressable accessibilityRole="button" onPress={() => signOut()}>
           <Text style={{ fontFamily: F.bold, fontSize: 14, color: C.soft }}>Sign out</Text>
         </Pressable>
         <Pressable accessibilityRole="button" onPress={() => router.push('/delete-account')}>

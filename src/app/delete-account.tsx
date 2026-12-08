@@ -34,7 +34,7 @@ export default function DeleteAccount() {
       }>
       <Header icon="close" />
       <Title style={{ marginTop: 8 }}>Delete your account?</Title>
-      <Body style={{ marginTop: 12 }}>This can't be undone. We'll permanently remove:</Body>
+      <Body style={{ marginTop: 12 }}>This can&apos;t be undone. We&apos;ll permanently remove:</Body>
       <Card style={{ marginTop: 12, gap: 6 }}>
         <Body style={{ fontSize: 15 }}>• Your profile, interests and private details</Body>
         <Body style={{ fontSize: 15 }}>• Your posts, replies and reactions</Body>
@@ -42,7 +42,7 @@ export default function DeleteAccount() {
         <Body style={{ fontSize: 15 }}>• Your CARE enquiries and mood check-ins</Body>
       </Card>
       <Small style={{ marginTop: 12 }}>
-        Want a copy first? Go back and use "Download my data". If you just need space, "Take a break" hides you without deleting anything.
+        Want a copy first? Go back and use “Download my data”. If you just need space, “Pause my account” in Profile › Account &amp; help hides everything you&apos;ve shared without deleting it.
       </Small>
       <View style={{ marginTop: 18, gap: 8 }}>
         <Field label='Type DELETE to confirm' value={confirm} onChangeText={setConfirm} autoCapitalize="characters" placeholder="DELETE" />

@@ -10,15 +10,15 @@ import { C, F } from '@/theme';
 // The app's front door: sends each person to the right place.
 export default function Index() {
   const { session, profile, profileFailed, refreshProfile, signOut } = useAuth();
-  const [slow, setSlow] = useState(false);
-
   // If the profile hasn't arrived after a few seconds, offer a way out instead of spinning forever.
+  const waitingFor = session && !profile ? session.user.id : null;
+  const [slowFor, setSlowFor] = useState<string | null>(null);
+  const slow = waitingFor !== null && slowFor === waitingFor;
   useEffect(() => {
-    setSlow(false);
-    if (!session || profile) return;
-    const t = setTimeout(() => setSlow(true), 6000);
+    if (!waitingFor) return;
+    const t = setTimeout(() => setSlowFor(waitingFor), 6000);
     return () => clearTimeout(t);
-  }, [session, profile]);
+  }, [waitingFor]);
 
   if (!isConfigured) return <Redirect href="/setup-needed" />;
   if (!session) return <Redirect href="/welcome" />;
@@ -32,7 +32,7 @@ export default function Index() {
           </Text>
           <Body>Check your internet connection and try again. If it keeps happening, sign out and back in.</Body>
           <Button label="Try again" onPress={() => refreshProfile()} />
-          <Button label="Sign out" kind="secondary" onPress={signOut} />
+          <Button label="Sign out" kind="secondary" onPress={() => signOut()} />
         </View>
       </Screen>
     );

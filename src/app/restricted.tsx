@@ -37,7 +37,7 @@ export default function Restricted() {
     <Screen
       footer={
         suspended ? (
-          <Button label="Sign out" kind="secondary" onPress={signOut} />
+          <Button label="Sign out" kind="secondary" onPress={() => signOut()} />
         ) : (
           <Button label="Back to UNMUTE" kind="secondary" onPress={() => router.replace('/')} />
         )
@@ -65,11 +65,11 @@ export default function Restricted() {
         {r?.appeal_status === 'open' ? (
           <Card style={{ borderWidth: 1, borderColor: C.line }}>
             <Text style={{ fontFamily: F.bold, fontSize: 15, color: C.text }}>Your appeal is with our team.</Text>
-            <Small style={{ marginTop: 4 }}>We review appeals within 48 hours. You don't need to do anything else.</Small>
+            <Small style={{ marginTop: 4 }}>We review appeals within 48 hours. You don&apos;t need to do anything else.</Small>
           </Card>
         ) : r?.appeal_status === 'rejected' && !active ? (
           <Card style={{ borderWidth: 1, borderColor: C.line }}>
-            <Text style={{ fontFamily: F.bold, fontSize: 15, color: C.text }}>Your last appeal wasn't accepted.</Text>
+            <Text style={{ fontFamily: F.bold, fontSize: 15, color: C.text }}>Your last appeal wasn&apos;t accepted.</Text>
             <Small style={{ marginTop: 4 }}>You can send a new one with any information we may have missed.</Small>
           </Card>
         ) : null}

@@ -1,16 +1,18 @@
 import { useLocalSearchParams } from 'expo-router';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Text, View } from 'react-native';
 
 import { Button, Chip, Empty, ErrorText, Field, Header, Screen, Small, Toggle, s, goBack } from '@/components/ui';
 import { useAuth } from '@/lib/auth';
 import { loadGroups } from '@/lib/data';
 import { friendlyError, supabase } from '@/lib/supabase';
-import { useLoad } from '@/lib/use-load';
+import { must, useLoad } from '@/lib/use-load';
+import type { FeedPost } from '@/components/post-card';
 import { C, F } from '@/theme';
 
 export default function Compose() {
-  const params = useLocalSearchParams<{ group?: string; text?: string }>();
+  const params = useLocalSearchParams<{ group?: string; text?: string; edit?: string }>();
+  const editing = typeof params.edit === 'string' ? params.edit : null;
   const { session } = useAuth();
   const [group, setGroup] = useState<string | undefined>(params.group);
   const [body, setBody] = useState(typeof params.text === 'string' ? params.text.slice(0, 1500) : '');
@@ -20,6 +22,28 @@ export default function Compose() {
   const [pending, setPending] = useState(false);
 
   const groups = useLoad(async () => (await loadGroups(session!.user.id)).filter((g) => g.my_status === 'approved'), []);
+  // Editing (US-M08-02): load the post once, then only its text can change.
+  const loadedEdit = useRef(false);
+  const original = useLoad(async () => {
+    if (!editing) return null;
+    const rows = must(await supabase.rpc('feed', { p_post: editing, p_limit: 1 })) as FeedPost[];
+    const p = rows[0] ?? null;
+    if (p && !loadedEdit.current) {
+      loadedEdit.current = true;
+      setBody(p.body);
+    }
+    return p;
+  }, [editing]);
+
+  async function saveEdit() {
+    if (!editing) return;
+    setBusy(true);
+    setErr(null);
+    const { error } = await supabase.rpc('edit_post', { p_post: editing, p_body: body.trim() });
+    setBusy(false);
+    if (error) return setErr(friendlyError(error));
+    goBack('/community');
+  }
 
   async function post() {
     setBusy(true);
@@ -39,14 +63,41 @@ export default function Compose() {
   }
 
   const joined = groups.data ?? [];
+  if (editing) {
+    const p = original.data;
+    return (
+      <Screen footer={<Button label="Save changes" color={C.community} onPress={saveEdit} loading={busy} disabled={!p?.can_edit || body.trim().length < 2} />}>
+        <Header icon="close" title="Edit post" />
+        {original.loaded && !p ? <Empty icon="eye-off" title="This post isn't available" /> : null}
+        {p ? (
+          <View style={{ gap: 14, marginTop: 8 }}>
+            <Small>
+              In {p.group_name}
+              {p.is_anonymous ? ' · posted anonymously' : ''}. Posts can be edited for 15 minutes and are marked “edited”.
+            </Small>
+            <Field
+              label="Your post"
+              value={body}
+              onChangeText={setBody}
+              multiline
+              maxLength={1500}
+              hint={`${body.length}/1500`}
+            />
+            {!p.can_edit ? <ErrorText>The 15 minutes for editing this post have passed.</ErrorText> : null}
+            <ErrorText>{err ?? original.error}</ErrorText>
+          </View>
+        ) : null}
+      </Screen>
+    );
+  }
   if (pending)
     return (
       <Screen footer={<Button label="Done" color={C.community} onPress={() => goBack('/community')} />}>
         <Header icon="close" />
         <Text style={{ fontFamily: F.display, fontSize: 30, lineHeight: 34, color: C.text, marginTop: 24 }}>Thanks for sharing.</Text>
         <Small style={{ marginTop: 12, fontSize: 15, lineHeight: 22 }}>
-          New members' first posts get a quick look from our team before others see them. It usually takes a few hours.
-          You can see it in the group, marked "Waiting for review".
+          New members&apos; first posts get a quick look from our team before others see them. It usually takes a few hours.
+          You can see it in the group, marked “Waiting for review”.
         </Small>
       </Screen>
     );

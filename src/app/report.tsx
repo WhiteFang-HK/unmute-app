@@ -81,8 +81,12 @@ export default function Report() {
 
   return (
     <Screen footer={<Button label="Send report" onPress={submit} loading={busy} disabled={!reason} />}>
-      <Header icon="close" title={post ? 'Report post' : professional ? 'Report a concern' : `Report ${name ?? 'member'}`} />
-      <Small style={{ marginTop: 6 }}>What&apos;s going on? Your report is private.</Small>
+      <Header icon="close" title={post ? 'Report post' : message ? 'Report message' : professional ? 'Report a concern' : `Report ${name ?? 'member'}`} />
+      <Small style={{ marginTop: 6 }}>
+        {message
+          ? "What's wrong with this message? Our team will see this one message only, not the rest of your chat."
+          : "What's going on? Your report is private."}
+      </Small>
       <View accessibilityRole="radiogroup" style={{ gap: 8, marginTop: 14 }}>
         {(professional ? PRO_REASONS : REASONS).map(([v, l]) => {
           const on = reason === v;
