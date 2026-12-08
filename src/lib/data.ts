@@ -32,4 +32,5 @@ export type Convo = {
   last_body: string | null;
   last_at: string;
   unread: boolean;
+  muted?: boolean;
 };

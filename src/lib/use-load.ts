@@ -1,5 +1,5 @@
 import { useFocusEffect } from 'expo-router';
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { friendlyError } from './supabase';
 
@@ -13,7 +13,11 @@ export function useLoad<T>(fn: () => Promise<T>, deps: unknown[] = []) {
   const [refreshing, setRefreshing] = useState(false);
   const [loaded, setLoaded] = useState(false);
   const fnRef = useRef(fn);
-  fnRef.current = fn;
+  // Keep the latest loader without re-running it on every render.
+  useEffect(() => {
+    fnRef.current = fn;
+  });
+  const key = JSON.stringify(deps);
 
   const load = useCallback(async () => {
     try {
@@ -23,8 +27,9 @@ export function useLoad<T>(fn: () => Promise<T>, deps: unknown[] = []) {
       setError(friendlyError(e));
     }
     setLoaded(true);
+    // `key` stands for the caller's deps: reload when they change.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, deps);
+  }, [key]);
 
   useFocusEffect(
     useCallback(() => {

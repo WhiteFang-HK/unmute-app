@@ -52,9 +52,12 @@ function ToolButton({ label, onPress, color, dot }: { label: string; onPress: ()
 export default function Connect() {
   const params = useLocalSearchParams<{ mode?: string }>();
   const [mode, setMode] = useState<'friendship' | 'dating'>(params.mode === 'dating' ? 'dating' : 'friendship');
-  useEffect(() => {
+  // Opening Connect with ?mode=dating (e.g. from Home) switches to Dating; adjusted during render, not in an effect.
+  const [seenMode, setSeenMode] = useState(params.mode);
+  if (params.mode !== seenMode) {
+    setSeenMode(params.mode);
     if (params.mode === 'dating') setMode('dating');
-  }, [params.mode]);
+  }
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: C.ink }} edges={['top']}>

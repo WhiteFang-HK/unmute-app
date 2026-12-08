@@ -20,7 +20,7 @@ function greeting() {
 }
 
 export default function Home() {
-  const { profile } = useAuth();
+  const { profile, welcomeBack, dismissWelcomeBack } = useAuth();
   const [mood, setMood] = useState<number | null>(null);
   const unread = useUnreadCount();
 
@@ -88,6 +88,22 @@ export default function Home() {
       <Text accessibilityRole="header" style={{ marginTop: 18, fontFamily: F.display, fontSize: 34, lineHeight: 36, letterSpacing: -1, color: C.text }}>
         {greeting()}, {first || 'friend'}.
       </Text>
+
+      {welcomeBack ? (
+        <View
+          accessibilityRole="summary"
+          style={{ marginTop: 14, padding: 14, borderRadius: 16, backgroundColor: C.surface, flexDirection: 'row', gap: 12, alignItems: 'center' }}>
+          <View style={{ flex: 1 }}>
+            <Text style={{ fontFamily: F.bold, fontSize: 15, color: C.text }}>Welcome back</Text>
+            <Text style={{ fontFamily: F.body, fontSize: 13, color: C.softer, marginTop: 2 }}>
+              Your pause has ended. Members can see your profile, posts and chats again.
+            </Text>
+          </View>
+          <Pressable accessibilityRole="button" accessibilityLabel="Dismiss" onPress={dismissWelcomeBack} hitSlop={10}>
+            <Feather name="x" size={18} color={C.muted} />
+          </Pressable>
+        </View>
+      ) : null}
 
       {profile?.status === 'restricted' ? (
         <Pressable

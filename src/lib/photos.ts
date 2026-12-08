@@ -32,21 +32,23 @@ async function signedUrl(path: string): Promise<string | null> {
 
 /** A short-lived link for a photo the signed-in member is allowed to see, or null. */
 export function usePhotoUrl(path?: string | null) {
-  const [url, setUrl] = useState<string | null>(() => (path ? cache.get(path)?.url ?? null : null));
+  const [state, setState] = useState<{ path: string | null; url: string | null }>(() => ({
+    path: path ?? null,
+    url: path ? cache.get(path)?.url ?? null : null,
+  }));
   useEffect(() => {
+    if (!path) return;
     let alive = true;
-    if (!path) {
-      setUrl(null);
-      return;
-    }
     signedUrl(path).then((u) => {
-      if (alive) setUrl(u);
+      if (alive) setState({ path, url: u });
     });
     return () => {
       alive = false;
     };
   }, [path]);
-  return url;
+  if (!path) return null;
+  // Until the new link arrives, never show the previous photo for a different path.
+  return state.path === path ? state.url : null;
 }
 
 function base64ToBytes(b64: string): Uint8Array {

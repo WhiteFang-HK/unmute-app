@@ -88,7 +88,7 @@ export default function NotificationSettings() {
           <Text style={{ fontFamily: F.bold, fontSize: 13, color: C.muted }}>On</Text>
         </View>
       </View>
-      <Small style={{ marginTop: 10 }}>Switching a category off only stops phone alerts. You'll still find it in your notifications list.</Small>
+      <Small style={{ marginTop: 10 }}>Switching a category off only stops phone alerts. You&apos;ll still find it in your notifications list.</Small>
       <ErrorText>{err}</ErrorText>
     </Screen>
   );

@@ -27,6 +27,8 @@ export type Profile = {
   onboarding_step: 'basics' | 'stage' | 'interests' | 'pillars' | 'done';
   role: 'member' | 'moderator' | 'admin' | 'professional';
   status: 'active' | 'restricted' | 'suspended';
+  /** Set while the member has paused their account (US-M03-05). */
+  deactivated_at: string | null;
 };
 
 type AuthState = {
@@ -36,7 +38,13 @@ type AuthState = {
   /** True when the profile couldn't be loaded (e.g. no connection). */
   profileFailed: boolean;
   refreshProfile: () => Promise<Profile | null>;
-  signOut: () => Promise<void>;
+  /** Signs out this device, or every device when `everywhere` is true. */
+  signOut: (opts?: { everywhere?: boolean }) => Promise<void>;
+  /** Hides the member everywhere and signs out of every device. Signing in again undoes it. */
+  pauseAccount: () => Promise<void>;
+  /** True right after a paused member signs back in, until dismissed. */
+  welcomeBack: boolean;
+  dismissWelcomeBack: () => void;
 };
 
 const Ctx = createContext<AuthState | null>(null);
@@ -46,6 +54,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<Session | null>(null);
   const [profile, setProfile] = useState<Profile | null>(null);
   const [profileFailed, setProfileFailed] = useState(false);
+  const [welcomeBack, setWelcomeBack] = useState(false);
 
   const loadProfile = useCallback(async (uid: string | undefined) => {
     if (!uid) {
@@ -63,6 +72,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         await supabase.auth.signOut({ scope: 'local' }).catch(() => {});
         setSession(null);
       }
+    }
+    if (me?.deactivated_at) {
+      // Signing in again ends a pause.
+      const { data: resumed } = await supabase.rpc('reactivate_account');
+      if (resumed) setWelcomeBack(true);
+      me.deactivated_at = null;
     }
     setProfileFailed(Boolean(error));
     setProfile(me);
@@ -89,12 +104,22 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     profile,
     profileFailed,
     refreshProfile: () => loadProfile(session?.user.id),
-    signOut: async () => {
+    signOut: async (opts) => {
       await unregisterPush().catch(() => {});
-      await supabase.auth.signOut();
+      await supabase.auth.signOut({ scope: opts?.everywhere ? 'global' : 'local' });
       setProfile(null);
       router.replace('/');
     },
+    pauseAccount: async () => {
+      const { error } = await supabase.rpc('deactivate_account');
+      if (error) throw error;
+      await unregisterPush().catch(() => {});
+      await supabase.auth.signOut({ scope: 'global' });
+      setProfile(null);
+      router.replace('/');
+    },
+    welcomeBack,
+    dismissWelcomeBack: () => setWelcomeBack(false),
   };
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

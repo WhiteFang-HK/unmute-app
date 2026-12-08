@@ -362,7 +362,6 @@ export const s = StyleSheet.create({
  */
 export function confirmAction(title: string, body: string, action: string, run: () => void) {
   if (Platform.OS === 'web') {
-    // eslint-disable-next-line no-alert
     if (typeof window !== 'undefined' && window.confirm(`${title}\n\n${body}`)) run();
     return;
   }

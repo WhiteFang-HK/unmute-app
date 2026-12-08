@@ -12,6 +12,17 @@ import { C, F } from '@/theme';
 
 type Msg = { id: string; sender_id: string; body: string; created_at: string; sender?: { display_name: string } | null };
 
+// Reading the chat counts as seeing its notifications (bell shouldn't count them).
+function clearChatNotices(id: string) {
+  supabase
+    .from('notifications')
+    .update({ read_at: new Date().toISOString() })
+    .eq('kind', 'message')
+    .eq('link', `/chat/${id}`)
+    .is('read_at', null)
+    .then(() => {});
+}
+
 const KIND_COLOUR = { group: C.community, friend: C.friendship, dating: C.dating, pro: C.care };
 
 export default function Chat() {
@@ -25,17 +36,6 @@ export default function Chat() {
   const [menu, setMenu] = useState<[string, () => void][] | null>(null);
 
   const convo = useLoad(async () => (must(await supabase.rpc('my_conversations')) as Convo[]).find((c) => c.id === id) ?? null, [id]);
-
-  // Reading the chat counts as seeing its notifications (bell shouldn't count them).
-  function clearChatNotices() {
-    supabase
-      .from('notifications')
-      .update({ read_at: new Date().toISOString() })
-      .eq('kind', 'message')
-      .eq('link', `/chat/${id}`)
-      .is('read_at', null)
-      .then(() => {});
-  }
 
   useEffect(() => {
     let alive = true;
@@ -51,7 +51,7 @@ export default function Chat() {
         setMsgs((data as unknown as Msg[]) ?? []);
       });
     supabase.rpc('mark_read', { p_conversation: id });
-    clearChatNotices();
+    clearChatNotices(id);
 
     // Live updates: new messages appear without refreshing.
     const channel = supabase
@@ -60,7 +60,7 @@ export default function Chat() {
         const m = payload.new as Msg;
         setMsgs((cur) => (cur && !cur.some((x) => x.id === m.id) ? [...cur, m] : cur));
         supabase.rpc('mark_read', { p_conversation: id });
-        clearChatNotices();
+        clearChatNotices(id);
       })
       .subscribe();
     return () => {
@@ -89,10 +89,31 @@ export default function Chat() {
   const c = convo.data;
   const oneToOne = c && c.kind !== 'group' && c.other_id;
 
+  async function toggleMute() {
+    if (!c) return;
+    setErr(null);
+    const { error } = await supabase.rpc('set_chat_muted', { p_conversation: id, p_muted: !c.muted });
+    if (error) return setErr(friendlyError(error));
+    convo.reload();
+  }
+
+  // Press and hold someone else's message to report just that message (US-M13-02).
+  function messageMenu(m: Msg) {
+    if (m.sender_id === uid) return;
+    const run = () => router.push({ pathname: '/report', params: { message: m.id, user: m.sender_id, name: m.sender?.display_name ?? c?.title ?? '' } });
+    if (Platform.OS === 'ios') {
+      ActionSheetIOS.showActionSheetWithOptions({ options: ['Report this message', 'Cancel'], cancelButtonIndex: 1, destructiveButtonIndex: 0 }, (i) => {
+        if (i === 0) run();
+      });
+    } else {
+      setMenu([['Report this message', run]]);
+    }
+  }
+
   function openMenu() {
     if (!c || !c.other_id) return;
     const other = c.other_id;
-    const actions: [string, () => void][] = [];
+    const actions: [string, () => void][] = [[c.muted ? 'Unmute notifications' : 'Mute notifications', toggleMute]];
     if (c.kind === 'dating') {
       actions.push([
         'Unmatch',
@@ -176,7 +197,7 @@ export default function Chat() {
       }>
       <Header
         title={c?.title ?? 'Chat'}
-        eyebrow={c ? { group: 'Group chat', friend: 'Friendship', dating: 'Dating match', pro: 'CARE' }[c.kind] : undefined}
+        eyebrow={c ? { group: 'Group chat', friend: 'Friendship', dating: 'Dating match', pro: 'CARE' }[c.kind] + (c.muted ? ' · muted' : '') : undefined}
         tone={tone}
         right={
           oneToOne ? (
@@ -195,7 +216,7 @@ export default function Chat() {
         ListHeaderComponent={
           c?.kind === 'dating' || c?.kind === 'friend' ? (
             <Text style={[s.small, { textAlign: 'center', marginBottom: 8 }]}>
-              Never share money, OTPs or ID. Tap the shield to report or block.
+              Never share money, OTPs or ID. Tap the shield to mute, report or block. Press and hold a message to report it.
             </Text>
           ) : undefined
         }
@@ -207,9 +228,16 @@ export default function Chat() {
               {!mine && c?.kind === 'group' && m.sender?.display_name ? (
                 <Text style={{ fontFamily: F.bold, fontSize: 12, color: tone, marginBottom: 2, marginLeft: 4 }}>{m.sender.display_name}</Text>
               ) : null}
-              <View style={{ paddingHorizontal: 14, paddingVertical: 10, borderRadius: 18, backgroundColor: mine ? tone : C.surface }}>
+              <Pressable
+                disabled={mine}
+                onLongPress={() => messageMenu(m)}
+                delayLongPress={350}
+                accessibilityHint={mine ? undefined : 'Press and hold to report this message'}
+                accessibilityActions={mine ? undefined : [{ name: 'report', label: 'Report this message' }]}
+                onAccessibilityAction={(e) => e.nativeEvent.actionName === 'report' && messageMenu(m)}
+                style={{ paddingHorizontal: 14, paddingVertical: 10, borderRadius: 18, backgroundColor: mine ? tone : C.surface }}>
                 <Text style={{ fontFamily: F.body, fontSize: 15, lineHeight: 21, color: mine ? C.ink : C.text }}>{m.body}</Text>
-              </View>
+              </Pressable>
               <Text style={{ fontFamily: F.body, fontSize: 11, color: C.muted, marginTop: 2, alignSelf: mine ? 'flex-end' : 'flex-start', marginHorizontal: 4 }}>
                 {timeAgo(m.created_at)}
               </Text>

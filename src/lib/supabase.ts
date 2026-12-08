@@ -39,10 +39,22 @@ export function friendlyError(e: unknown): string {
     RATE_LIMIT: "You've sent a lot of requests today. Try again tomorrow.",
     BLOCKED: "You can't contact this member.",
     NOT_ACTIVE: 'Your account is restricted right now.',
+    POST_LIMIT: "You've posted a lot in the last hour. Take a breather and post again a little later.",
+    DUPLICATE_POST: 'You already posted this. Try adding something new.',
+    SLOW_DOWN: "Slow down a little. You're sending messages very fast.",
+    EDIT_WINDOW_CLOSED: 'Posts can only be edited for 15 minutes after posting.',
+    NOT_EDITABLE: "This post can't be edited any more.",
+    SUPPORT_LIMIT: "You've sent several messages to support today. We'll reply to those first.",
+    NOT_ALLOWED: "You can't do that here.",
     duplicate: 'That name is taken. Try another.',
   };
   if (/sending (magic link|confirmation|recovery)? ?email|Error sending/i.test(msg)) {
     return 'In this test version, codes can only be emailed to the owner\'s address. Tap "Use a password instead" below.';
+  }
+  const wait = msg.match(/only request this after (\d+) seconds?/i);
+  if (wait) return `For your security, please wait ${wait[1]} seconds and try again.`;
+  if (/rate limit|too many requests|over_(email_send|request)_rate_limit|429/i.test(msg)) {
+    return 'Too many attempts. Please wait a few minutes and try again.';
   }
   for (const k of Object.keys(map)) if (msg.includes(k)) return map[k];
   if (msg.includes('Network request failed')) return 'No connection. Check your internet and try again.';
