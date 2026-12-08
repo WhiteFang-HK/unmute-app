@@ -24,6 +24,12 @@ type Member = {
 };
 
 const PAGE = 50;
+
+// Last seen is stored to the hour, so anything inside the last hour reads as "this hour".
+function seen(at: string | null) {
+  if (!at) return 'not seen yet';
+  return Date.now() - new Date(at).getTime() < 60 * 60 * 1000 ? 'seen this hour' : `seen ${timeAgo(at)}`;
+}
 const STATUS_TONE = { active: C.friendship, restricted: C.community, suspended: C.emberLight } as const;
 const ROLES: Member['role'][] = ['member', 'moderator', 'admin', 'professional'];
 
@@ -90,7 +96,7 @@ export default function Members() {
                     {m.display_name ?? '(no name yet)'} {self ? <Text style={{ color: C.muted }}>(you)</Text> : null}
                   </Text>
                   <Small style={{ fontSize: 12 }}>
-                    Joined {timeAgo(m.joined_at)} · {m.last_seen_at ? `seen ${timeAgo(m.last_seen_at)}` : 'not seen yet'}
+                    Joined {timeAgo(m.joined_at)} · {seen(m.last_seen_at)}
                     {m.onboarding_step !== 'done' ? ` · onboarding: ${m.onboarding_step}` : ''}
                   </Small>
                 </Cell>
@@ -122,7 +128,7 @@ export default function Members() {
                         label="Suspend"
                         style={{ height: 38, paddingHorizontal: 14 }}
                         onPress={() =>
-                          act(`Suspend ${m.display_name}?`, 'They will be signed out of UNMUTE and hidden from everyone. They can appeal.', (reason) =>
+                          act(`Suspend ${m.display_name}?`, 'They will be locked out of UNMUTE and hidden from everyone. They can appeal.', (reason) =>
                             supabase.rpc('admin_set_member_status', { p_user: m.id, p_status: 'suspended', p_reason: reason }),
                           )
                         }

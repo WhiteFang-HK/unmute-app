@@ -12,21 +12,41 @@ type Entry = { id: number; created_at: string; actor_name: string; action: strin
 
 const PAGE = 100;
 
-/** Plain-words version of an action code. */
+/** Plain-words version of an action code. Unknown codes are shown as they are. */
 function describe(a: string) {
+  const exact: Record<string, string> = {
+    'account:pause': 'Member paused their account',
+    'account:resume': 'Member resumed their account',
+    'account:self_delete': 'Member deleted their account',
+    'professional:add': 'Added a professional',
+    'professional:edit': 'Edited a professional',
+    'support:close': 'Closed a support request',
+    'photo:removed': "Removed a member's photo",
+    'group_join:approve': 'Approved a group join request',
+    'group_join:decline': 'Declined a group join request',
+    'group_mod:add': 'Made a member a group moderator',
+    'group_mod:remove': 'Removed a group moderator',
+    'group_mod:report:dismissed': 'Group moderator dismissed a report',
+    'appeal:accept': 'Accepted an appeal',
+    'appeal:reject': 'Rejected an appeal',
+  };
+  if (exact[a]) return exact[a];
   const [area, ...rest] = a.split(':');
   const what = rest.join(':');
-  const map: Record<string, string> = {
-    member_status: `Set member status to ${what}`,
-    role: `Changed role ${what.replace('->', ' → ')}`,
-    professional: what === 'add' ? 'Added a professional' : 'Edited a professional',
-    group_mod: `Group moderation: ${what.replace(/:/g, ' ')}`,
-    group_join: `Group join ${what}`,
-    report: `Report ${what}`,
-    support: 'Closed a support request',
-    account: what === 'pause' ? 'Member paused their account' : 'Member resumed their account',
-  };
-  return map[area] ?? a;
+  switch (area) {
+    case 'member_status':
+      return `Set member status to ${what}`;
+    case 'role':
+      return `Changed role ${what.replace('->', ' → ')}`;
+    case 'post':
+      return `Set a post to ${what}`;
+    case 'report':
+      return `Marked a report ${what}`;
+    case 'group_mod':
+      return `Group moderator set a post to ${what.replace('post:', '')}`;
+    default:
+      return a;
+  }
 }
 
 export default function Audit() {
