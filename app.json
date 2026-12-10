@@ -8,7 +8,12 @@
     "scheme": "unmuteapp",
     "userInterfaceStyle": "dark",
     "ios": {
-      "icon": "./assets/expo.icon"
+      "icon": "./assets/expo.icon",
+      "bundleIdentifier": "in.unmuteapp.app",
+      "supportsTablet": false,
+      "infoPlist": {
+        "ITSAppUsesNonExemptEncryption": false
+      }
     },
     "android": {
       "adaptiveIcon": {
@@ -17,7 +22,8 @@
         "backgroundImage": "./assets/images/android-icon-background.png",
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
       },
-      "predictiveBackGestureEnabled": false
+      "predictiveBackGestureEnabled": false,
+      "package": "in.unmuteapp.app"
     },
     "web": {
       "output": "single",
@@ -48,6 +54,12 @@
       "typedRoutes": false,
       "reactCompiler": true
     },
-    "backgroundColor": "#0E0D0F"
+    "backgroundColor": "#0E0D0F",
+    "owner": "whitefang23",
+    "extra": {
+      "eas": {
+        "projectId": "92d797dd-25c1-4827-9359-463b10bb6940"
+      }
+    }
   }
 }

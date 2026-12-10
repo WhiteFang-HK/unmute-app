@@ -46,3 +46,6 @@ example
 !.env.example
 supabase/tests/node_modules/
 supabase/tests/package*.json
+
+# test builds downloaded by BUILD-TEST-APPS
+device-builds/
