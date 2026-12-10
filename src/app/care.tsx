@@ -65,7 +65,7 @@ export default function Care() {
           3 quick questions. Get guides, who to talk to, and questions to ask. Nothing is saved.
         </Text>
       </Pressable>
-      <Pressable accessibilityRole="button" onPress={() => router.push('/care-journey')} style={{ marginTop: 8 }} hitSlop={6}>
+      <Pressable accessibilityRole="button" onPress={() => router.push('/care-journey?helplines=1')} style={{ marginTop: 8 }} hitSlop={6}>
         <Text style={{ fontFamily: F.bold, fontSize: 13, color: C.emberLight }}>Don&apos;t feel safe? See helplines: 112 · 181 · 14490 · 14416</Text>
       </Pressable>
 

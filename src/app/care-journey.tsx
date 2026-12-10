@@ -1,7 +1,7 @@
 // "Before You Decide": find my next step (US-M14-03).
 // Answers are kept on this screen only; nothing is stored unless the member saves a note.
 import { Feather } from '@expo/vector-icons';
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Linking, Pressable, Text, View } from 'react-native';
 
@@ -60,7 +60,9 @@ const QUESTIONS: Record<Topic, string[]> = {
 };
 
 export default function CareJourney() {
-  const [step, setStep] = useState(0);
+  // "Don't feel safe?" on the CARE screen opens the helplines straight away (?helplines=1).
+  const { helplines } = useLocalSearchParams<{ helplines?: string }>();
+  const [step, setStep] = useState(helplines === '1' ? 3 : 0);
   const [stage, setStage] = useState<Stage | null>(null);
   const [topics, setTopics] = useState<Topic[]>([]);
   const [safety, setSafety] = useState<Safety | null>(null);
@@ -99,7 +101,7 @@ export default function CareJourney() {
   // Step 3: safety first
   if (step === 3) {
     return (
-      <Screen footer={<Button label="Continue to my plan" color={C.care} onPress={() => setStep(4)} />}>
+      <Screen footer={<Button label={stage ? 'Continue to my plan' : 'Find my next step'} color={C.care} onPress={() => setStep(stage ? 4 : 0)} />}>
         <Header eyebrow="Your safety first" tone={C.care} />
         <Title style={{ marginTop: 6 }}>You deserve to be safe.</Title>
         <Small style={{ marginTop: 10, fontSize: 15, lineHeight: 22 }}>
