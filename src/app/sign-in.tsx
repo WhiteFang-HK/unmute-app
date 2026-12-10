@@ -69,7 +69,7 @@ export default function SignIn() {
           secureTextEntry
           autoCapitalize="none"
           autoComplete={creating ? 'new-password' : 'current-password'}
-          placeholder="At least 8 characters"
+          placeholder={creating ? 'At least 10 characters' : 'Your password'}
           onSubmitEditing={() => valid && go()}
         />
         ) : null}
