@@ -38,9 +38,11 @@ installErrorHandlers();
 
 // US-OPS-02: a crash in any screen shows this instead of a blank page, and is reported.
 export function ErrorBoundary({ error, retry }: ErrorBoundaryProps) {
+  const path = usePathname();
   useEffect(() => {
+    setCurrentScreen(path);
     reportError(error, true);
-  }, [error]);
+  }, [error, path]);
   return (
     <Screen>
       <View style={{ flex: 1, justifyContent: 'center', gap: 14 }}>
