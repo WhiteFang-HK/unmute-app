@@ -38,3 +38,9 @@ dating chat; Privacy & visibility (hide age range / city, take a break, preview 
 delete my account. Moderation screen has Reports, Posts to review, Join requests and Appeals.
 
 Not yet: Hindi screens, push notifications, photo uploads, web admin dashboard.
+
+## Web hosting
+
+The web app (including the staff dashboard at `/dashboard`) is hosted on Vercel
+(project `unmute-admin`), built with `npx expo export -p web` (see `vercel.json`).
+Every push to the production branch redeploys it. Custom domain: admin.unmutemotions.com.
