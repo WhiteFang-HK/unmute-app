@@ -34,6 +34,7 @@ const pct = (n: number | null) => (n === null ? null : `${n}%`);
 
 export default function Overview() {
   const m = useLoad(async () => must(await supabase.rpc('admin_metrics')) as Metrics, []);
+  const h = useLoad(async () => must(await supabase.rpc('admin_error_counts')) as { errors_24h: number; people_24h: number }, []);
   if (!m.loaded) return <Loading />;
   const d = m.data;
   const queue = d ? d.open_reports + d.waiting_posts + d.open_appeals + d.open_support : 0;
@@ -42,8 +43,8 @@ export default function Overview() {
       title="Overview"
       sub={d ? `Pilot numbers as of ${new Date(d.as_of).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' })}. Counts only, never content.` : undefined}
       refreshing={m.refreshing}
-      onRefresh={m.refresh}
-      right={<Button label="Refresh" kind="secondary" style={{ height: 40, paddingHorizontal: 16 }} onPress={m.refresh} />}>
+      onRefresh={() => { m.refresh(); h.refresh(); }}
+      right={<Button label="Refresh" kind="secondary" style={{ height: 40, paddingHorizontal: 16 }} onPress={() => { m.refresh(); h.refresh(); }} />}>
       <ErrorText>{m.error}</ErrorText>
       {d ? (
         <>
@@ -77,6 +78,17 @@ export default function Overview() {
               <Stat label="Posts waiting" value={d.waiting_posts} />
               <Stat label="Open appeals" value={d.open_appeals} />
               <Stat label="Suspended" value={d.suspended} hint={`${d.paused} paused by themselves`} />
+            </View>
+          </Section>
+          <Section title="App health">
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12, alignItems: 'center' }}>
+              <Stat
+                label="App errors, last 24 hours"
+                value={h.data ? h.data.errors_24h : null}
+                tone={h.data?.errors_24h ? C.emberLight : C.text}
+                hint={h.data ? `${h.data.people_24h} ${h.data.people_24h === 1 ? 'person' : 'people'} affected` : undefined}
+              />
+              <Button label="Open Health" kind="secondary" style={{ height: 40, paddingHorizontal: 16 }} onPress={() => router.push('/dashboard/health')} />
             </View>
           </Section>
         </>

@@ -63,7 +63,7 @@ export default function PostScreen() {
             value={text}
             onChangeText={setText}
             placeholder="Write a kind reply…"
-            placeholderTextColor="#6E6962"
+            placeholderTextColor="#958F88"
             accessibilityLabel="Reply"
             multiline
             maxLength={1000}

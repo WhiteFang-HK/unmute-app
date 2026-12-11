@@ -55,11 +55,12 @@ export function PlotTwistCard() {
           accessibilityLabel={t.done_by_me ? 'Done. Tap to undo' : 'I did it'}
           onPress={toggle}
           disabled={busy}
+          hitSlop={{ top: 6, bottom: 6, left: 4, right: 4 }}
           style={{
             flexDirection: 'row',
             alignItems: 'center',
             gap: 6,
-            height: 38,
+            minHeight: 38,
             paddingHorizontal: 14,
             borderRadius: 19,
             backgroundColor: t.done_by_me ? C.ember : 'transparent',

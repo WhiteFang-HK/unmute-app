@@ -5,6 +5,7 @@ import { Text, View } from 'react-native';
 import { Body, Button, Loading, Screen } from '@/components/ui';
 import { useAuth } from '@/lib/auth';
 import { clearReturnTo, peekReturnTo } from '@/lib/return-to';
+import { ADMIN_SITE } from '@/lib/site';
 import { isConfigured } from '@/lib/supabase';
 import { C, F } from '@/theme';
 
@@ -28,7 +29,7 @@ export default function Index() {
   }, [waitingFor]);
 
   if (!isConfigured) return <Redirect href="/setup-needed" />;
-  if (!session) return <Redirect href="/welcome" />;
+  if (!session) return <Redirect href={ADMIN_SITE ? '/sign-in' : '/welcome'} />;
   if (!profile) {
     if (!profileFailed && !slow) return <Loading />;
     return (
@@ -39,6 +40,21 @@ export default function Index() {
           </Text>
           <Body>Check your internet connection and try again. If it keeps happening, sign out and back in.</Body>
           <Button label="Try again" onPress={() => refreshProfile()} />
+          <Button label="Sign out" kind="secondary" onPress={() => signOut()} />
+        </View>
+      </Screen>
+    );
+  }
+  if (ADMIN_SITE) {
+    const staff = (profile.role === 'admin' || profile.role === 'moderator') && profile.status !== 'suspended';
+    if (staff && profile.onboarding_step === 'done') return <Redirect href="/dashboard" />;
+    return (
+      <Screen>
+        <View style={{ flex: 1, justifyContent: 'center', gap: 14 }}>
+          <Text accessibilityRole="header" style={{ fontFamily: F.display, fontSize: 28, color: C.text }}>
+            This site is for UNMUTE staff.
+          </Text>
+          <Body>Your account doesn&apos;t have access to the dashboard. Members use the UNMUTE app.</Body>
           <Button label="Sign out" kind="secondary" onPress={() => signOut()} />
         </View>
       </Screen>

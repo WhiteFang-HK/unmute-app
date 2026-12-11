@@ -10,18 +10,20 @@ import {
   Manrope_800ExtraBold,
   useFonts,
 } from '@expo-google-fonts/manrope';
-import { DarkTheme, ThemeProvider } from 'expo-router';
+import { DarkTheme, ThemeProvider, router, usePathname, type ErrorBoundaryProps } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { Stack } from 'expo-router/stack';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
+import { Text, View } from 'react-native';
 
-import { Loading } from '@/components/ui';
+import { Body, Button, Loading, Screen } from '@/components/ui';
 import { AuthProvider, useAuth } from '@/lib/auth';
+import { installErrorHandlers, reportError, setCurrentScreen } from '@/lib/monitoring';
 import { listenForTaps, registerForPush } from '@/lib/push';
 import { rememberDashboardVisit } from '@/lib/return-to';
 import { isConfigured } from '@/lib/supabase';
-import { C } from '@/theme';
+import { C, F } from '@/theme';
 
 SplashScreen.preventAutoHideAsync();
 
@@ -32,6 +34,28 @@ const theme = {
 
 // Must run before the router redirects a signed-out visitor away from /dashboard.
 rememberDashboardVisit();
+installErrorHandlers();
+
+// US-OPS-02: a crash in any screen shows this instead of a blank page, and is reported.
+export function ErrorBoundary({ error, retry }: ErrorBoundaryProps) {
+  const path = usePathname();
+  useEffect(() => {
+    setCurrentScreen(path);
+    reportError(error, true);
+  }, [error, path]);
+  return (
+    <Screen>
+      <View style={{ flex: 1, justifyContent: 'center', gap: 14 }}>
+        <Text accessibilityRole="header" style={{ fontFamily: F.display, fontSize: 28, color: C.text }}>
+          Something went wrong.
+        </Text>
+        <Body>Sorry about that. We have been told about it. You can try again, or go back to the start.</Body>
+        <Button label="Try again" onPress={() => retry()} />
+        <Button label="Go home" kind="secondary" onPress={() => router.replace('/')} />
+      </View>
+    </Screen>
+  );
+}
 
 export default function RootLayout() {
   const [fontsLoaded] = useFonts({
@@ -54,6 +78,8 @@ export default function RootLayout() {
 
 function Routes() {
   const { ready, session, profile } = useAuth();
+  const path = usePathname();
+  useEffect(() => setCurrentScreen(path), [path]);
 
   useEffect(() => {
     if (ready) SplashScreen.hideAsync();

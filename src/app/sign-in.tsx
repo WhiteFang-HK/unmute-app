@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 
 import { Body, Button, ErrorText, Eyebrow, Field, Header, Screen, Small, Title } from '@/components/ui';
+import { ADMIN_SITE } from '@/lib/site';
 import { friendlyError, supabase } from '@/lib/supabase';
 import { C, F } from '@/theme';
 
@@ -10,7 +11,7 @@ import { C, F } from '@/theme';
 // Without a verified domain, Resend only delivers to the Resend account owner's address.
 export default function SignIn() {
   const params = useLocalSearchParams<{ mode?: string }>();
-  const [mode, setMode] = useState<'create' | 'signin'>(params.mode === 'signin' ? 'signin' : 'create');
+  const [mode, setMode] = useState<'create' | 'signin'>(ADMIN_SITE || params.mode === 'signin' ? 'signin' : 'create');
   const [usePassword, setUsePassword] = useState(false);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -27,7 +28,7 @@ export default function SignIn() {
     setError(null);
     const e = email.trim().toLowerCase();
     if (!usePassword) {
-      const { error: otpErr } = await supabase.auth.signInWithOtp({ email: e, options: { shouldCreateUser: true } });
+      const { error: otpErr } = await supabase.auth.signInWithOtp({ email: e, options: { shouldCreateUser: !ADMIN_SITE } });
       setBusy(false);
       if (otpErr) return setError(friendlyError(otpErr));
       return router.push({ pathname: '/verify', params: { email: e } });
@@ -41,7 +42,11 @@ export default function SignIn() {
       if (err.message.includes('Invalid login')) return setError('Email or password is wrong.');
       return setError(friendlyError(err));
     }
-    if (!data.session) return setError('Account created. Please sign in.');
+    // With "Confirm email" on, a new account has no session until the emailed code is entered.
+    if (!data.session) {
+      if (creating) return router.push({ pathname: '/verify', params: { email: e } });
+      return setError('Please confirm your email first. We have sent you a code.');
+    }
     router.replace('/');
   }
 
@@ -49,8 +54,8 @@ export default function SignIn() {
     <Screen footer={<Button label={!usePassword ? 'Email me a code' : creating ? 'Create my account' : 'Sign in'} onPress={go} loading={busy} disabled={!valid} />}>
       <Header back />
       <View style={{ gap: 14, marginTop: 12 }}>
-        <Eyebrow>{creating ? 'Step 1 of 5' : 'Welcome back'}</Eyebrow>
-        <Title>{creating ? 'Create your account.' : 'Sign in.'}</Title>
+        <Eyebrow>{ADMIN_SITE ? 'UNMUTE staff' : creating ? 'Step 1 of 5' : 'Welcome back'}</Eyebrow>
+        <Title>{ADMIN_SITE ? 'Dashboard sign-in.' : creating ? 'Create your account.' : 'Sign in.'}</Title>
         <Body>{usePassword ? (creating ? 'Use at least 10 characters.' : 'Enter your password.') : "We'll email you a sign-in code. It works for 10 minutes."}</Body>
         <Field
           label="Email"
@@ -69,7 +74,7 @@ export default function SignIn() {
           secureTextEntry
           autoCapitalize="none"
           autoComplete={creating ? 'new-password' : 'current-password'}
-          placeholder="At least 8 characters"
+          placeholder={creating ? 'At least 10 characters' : 'Your password'}
           onSubmitEditing={() => valid && go()}
         />
         ) : null}
@@ -99,11 +104,13 @@ export default function SignIn() {
           </Pressable>
         ) : null}
         <ErrorText>{error}</ErrorText>
+        {ADMIN_SITE ? null : (
         <Pressable accessibilityRole="button" onPress={() => { setMode(creating ? 'signin' : 'create'); setError(null); }}>
           <Text style={{ fontFamily: F.semi, fontSize: 14, color: C.ember }}>
             {creating ? 'I already have an account' : "I'm new here. Create an account"}
           </Text>
         </Pressable>
+        )}
         <Pressable accessibilityRole="button" onPress={() => { setUsePassword(!usePassword); setError(null); }}>
           <Text style={{ fontFamily: F.semi, fontSize: 14, color: C.soft }}>
             {usePassword ? 'Email me a code instead' : 'Use a password instead'}

@@ -178,7 +178,7 @@ export default function Chat() {
               value={text}
               onChangeText={setText}
               placeholder="Message"
-              placeholderTextColor="#6E6962"
+              placeholderTextColor="#958F88"
               accessibilityLabel="Message"
               multiline
               maxLength={2000}
@@ -229,6 +229,7 @@ export default function Chat() {
                 <Text style={{ fontFamily: F.bold, fontSize: 12, color: tone, marginBottom: 2, marginLeft: 4 }}>{m.sender.display_name}</Text>
               ) : null}
               <Pressable
+                accessibilityRole="text"
                 disabled={mine}
                 onLongPress={() => messageMenu(m)}
                 delayLongPress={350}
@@ -246,7 +247,7 @@ export default function Chat() {
         }}
       />
       <Modal visible={Boolean(menu)} transparent animationType="fade" onRequestClose={() => setMenu(null)}>
-        <Pressable accessibilityLabel="Close menu" onPress={() => setMenu(null)} style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.55)', justifyContent: 'flex-end' }}>
+        <Pressable accessibilityRole="button" accessibilityLabel="Close menu" onPress={() => setMenu(null)} style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.55)', justifyContent: 'flex-end' }}>
           <View style={{ margin: 12, borderRadius: 20, backgroundColor: C.surface, overflow: 'hidden' }}>
             {(menu ?? []).map(([label, run], i, all) => (
               <Pressable

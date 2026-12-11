@@ -42,7 +42,8 @@ function ToolButton({ label, onPress, color, dot }: { label: string; onPress: ()
       accessibilityRole="button"
       accessibilityLabel={dot ? `${label} (on)` : label}
       onPress={onPress}
-      style={{ flexDirection: 'row', alignItems: 'center', gap: 6, height: 36, paddingHorizontal: 14, borderRadius: 18, borderWidth: 1, borderColor: C.border }}>
+      hitSlop={{ top: 6, bottom: 6, left: 4, right: 4 }}
+      style={{ flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 36, paddingHorizontal: 14, borderRadius: 18, borderWidth: 1, borderColor: C.border }}>
       <Text style={{ fontFamily: F.bold, fontSize: 13, color }}>{label}</Text>
       {dot ? <View style={{ width: 7, height: 7, borderRadius: 4, backgroundColor: color }} /> : null}
     </Pressable>
@@ -161,7 +162,7 @@ function Friends() {
                 value={note}
                 onChangeText={setNote}
                 placeholder="Add a short hello (optional)"
-                placeholderTextColor="#6E6962"
+                placeholderTextColor="#958F88"
                 maxLength={300}
                 style={s.input}
                 accessibilityLabel="Note"
