@@ -183,7 +183,7 @@ export function Field({
     <View style={{ gap: 6 }}>
       {label ? <Text style={s.label}>{label}</Text> : null}
       <TextInput
-        placeholderTextColor="#6E6962"
+        placeholderTextColor="#958F88"
         selectionColor={C.ember}
         accessibilityLabel={label || undefined}
         {...props}
@@ -215,6 +215,7 @@ export function Chip({
       accessibilityRole="button"
       accessibilityState={{ selected: !!selected }}
       onPress={onPress}
+      hitSlop={{ top: 2, bottom: 2 }}
       style={[s.chip, selected && { backgroundColor: color, borderColor: color }]}>
       <Text style={[s.chipText, selected && { color: C.ink, fontFamily: F.bold }]}>{label}</Text>
     </Pressable>
@@ -232,6 +233,7 @@ export function Toggle({ value, onChange, color = C.ember, label }: { value: boo
       accessibilityLabel={label}
       accessibilityState={{ checked: value }}
       onPress={() => onChange(!value)}
+      hitSlop={{ top: 6, bottom: 6, left: 4, right: 4 }}
       style={[s.track, { backgroundColor: value ? color : C.border, alignItems: value ? 'flex-end' : 'flex-start' }]}>
       <View style={[s.knob, { backgroundColor: value ? C.ink : '#8C877F' }]} />
     </Pressable>
@@ -330,7 +332,7 @@ export const s = StyleSheet.create({
   small: { fontFamily: F.body, fontSize: 13, lineHeight: 19, color: C.muted },
   label: { fontFamily: F.bold, fontSize: 14, color: C.text },
   input: {
-    height: 52,
+    minHeight: 52,
     borderRadius: 14,
     borderWidth: 1,
     borderColor: C.border,
@@ -340,7 +342,7 @@ export const s = StyleSheet.create({
     fontFamily: F.semi,
     fontSize: 16,
   },
-  btn: { height: 54, borderRadius: 16, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 20 },
+  btn: { minHeight: 54, borderRadius: 16, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 20 },
   btnText: { fontFamily: F.bold, fontSize: 16 },
   chip: {
     minHeight: 40,

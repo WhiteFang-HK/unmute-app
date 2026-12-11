@@ -137,8 +137,9 @@ function ReactBtn({ label, n, on, onPress }: { label: string; n: number; on: boo
       accessibilityRole="button"
       accessibilityState={{ selected: on }}
       onPress={onPress}
+      hitSlop={{ top: 6, bottom: 6, left: 4, right: 4 }}
       style={{
-        height: 34,
+        minHeight: 34,
         paddingHorizontal: 12,
         borderRadius: 17,
         borderWidth: 1,

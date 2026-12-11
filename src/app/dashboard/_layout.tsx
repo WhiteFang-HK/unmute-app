@@ -18,6 +18,7 @@ const NAV: [string, string, Icon][] = [
   ['/dashboard/professionals', 'Professionals', 'briefcase'],
   ['/dashboard/moderation', 'Moderation', 'shield'],
   ['/dashboard/audit', 'Audit log', 'list'],
+  ['/dashboard/health', 'Health', 'activity'],
 ];
 
 export default function DashboardLayout() {
