@@ -7,6 +7,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Body, Button, Loading, Logo } from '@/components/ui';
 import { useAuth } from '@/lib/auth';
+import { ADMIN_SITE } from '@/lib/site';
 import { C, F } from '@/theme';
 
 type Icon = ComponentProps<typeof Feather>['name'];
@@ -36,7 +37,7 @@ export default function DashboardLayout() {
             Staff only
           </Text>
           <Body>The UNMUTE dashboard is for admins and moderators. Your account doesn&apos;t have access.</Body>
-          <Button label="Back to the app" onPress={() => router.replace('/home')} />
+          {ADMIN_SITE ? null : <Button label="Back to the app" onPress={() => router.replace('/home')} />}
           <Button label="Sign out" kind="secondary" onPress={() => signOut()} />
         </View>
       </SafeAreaView>
@@ -78,9 +79,11 @@ export default function DashboardLayout() {
             <Text style={{ fontFamily: F.body, fontSize: 12, color: C.muted, paddingHorizontal: 12 }}>
               {profile.display_name} · {profile.role}
             </Text>
-            <Pressable accessibilityRole="button" onPress={() => router.replace('/home')} style={{ paddingHorizontal: 12, paddingVertical: 8 }}>
-              <Text style={{ fontFamily: F.semi, fontSize: 13, color: C.soft }}>Back to the app</Text>
-            </Pressable>
+            {ADMIN_SITE ? null : (
+              <Pressable accessibilityRole="button" onPress={() => router.replace('/home')} style={{ paddingHorizontal: 12, paddingVertical: 8 }}>
+                <Text style={{ fontFamily: F.semi, fontSize: 13, color: C.soft }}>Back to the app</Text>
+              </Pressable>
+            )}
             <Pressable accessibilityRole="button" onPress={() => signOut()} style={{ paddingHorizontal: 12, paddingVertical: 8 }}>
               <Text style={{ fontFamily: F.semi, fontSize: 13, color: C.emberLight }}>Sign out</Text>
             </Pressable>
@@ -88,6 +91,9 @@ export default function DashboardLayout() {
         ) : (
           <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flexGrow: 0, borderBottomWidth: 1, borderBottomColor: C.line }} contentContainerStyle={{ padding: 8, gap: 4 }}>
             {nav}
+            <Pressable accessibilityRole="button" onPress={() => signOut()} style={{ paddingHorizontal: 12, height: 40, justifyContent: 'center' }}>
+              <Text style={{ fontFamily: F.semi, fontSize: 14, color: C.emberLight }}>Sign out</Text>
+            </Pressable>
           </ScrollView>
         )}
         <View style={{ flex: 1 }}>

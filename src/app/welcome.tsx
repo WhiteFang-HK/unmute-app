@@ -1,7 +1,8 @@
-import { router } from 'expo-router';
+import { Redirect, router } from 'expo-router';
 import { Text, View } from 'react-native';
 
 import { Body, Button, Logo, Screen, Small } from '@/components/ui';
+import { ADMIN_SITE } from '@/lib/site';
 import { C, F } from '@/theme';
 
 const PILLARS = [
@@ -12,6 +13,7 @@ const PILLARS = [
 ] as const;
 
 export default function Welcome() {
+  if (ADMIN_SITE) return <Redirect href="/sign-in" />;
   return (
     <Screen
       footer={

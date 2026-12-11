@@ -58,6 +58,9 @@ export function friendlyError(e: unknown): string {
   if (/sending (magic link|confirmation|recovery)? ?email|Error sending/i.test(msg)) {
     return 'In this test version, codes can only be emailed to the owner\'s address. Tap "Use a password instead" below.';
   }
+  if (/signups? not allowed/i.test(msg)) {
+    return 'No staff account uses this email.';
+  }
   if (/password should be at least|weak.?password/i.test(msg)) {
     return 'Use a longer password: at least 10 characters.';
   }
