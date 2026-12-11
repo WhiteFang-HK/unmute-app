@@ -41,7 +41,11 @@ export default function SignIn() {
       if (err.message.includes('Invalid login')) return setError('Email or password is wrong.');
       return setError(friendlyError(err));
     }
-    if (!data.session) return setError('Account created. Please sign in.');
+    // With "Confirm email" on, a new account has no session until the emailed code is entered.
+    if (!data.session) {
+      if (creating) return router.push({ pathname: '/verify', params: { email: e } });
+      return setError('Please confirm your email first. We have sent you a code.');
+    }
     router.replace('/');
   }
 
