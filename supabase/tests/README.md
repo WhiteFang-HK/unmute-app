@@ -18,3 +18,4 @@ node security.test.mjs $M/0001_unmute_schema.sql $M/0002_comment_privacy.sql $M/
 
 Each prints `N passed, 0 failed`. Add a test file for every new migration.
 - `monitoring.test.mjs` (20): S9 error reports: private, scrubbed (emails, long numbers, ids), 20/hour per person, 30-day retention, staff-only Health data.
+- `legal.test.mjs` (0015): Terms and Privacy notice acceptance per version, re-acceptance after a change, own-history only, removed with the account (17 checks).

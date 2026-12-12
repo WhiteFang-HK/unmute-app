@@ -119,6 +119,7 @@ function Routes() {
       {/* Suspended members only see their status and the appeal form */}
       <Stack.Protected guard={isConfigured && signedIn}>
         <Stack.Screen name="restricted" />
+        <Stack.Screen name="policy-update" options={{ gestureEnabled: false }} />
         <Stack.Screen name="support" options={{ presentation: 'modal' }} />
       </Stack.Protected>
 
@@ -155,6 +156,8 @@ function Routes() {
 
       {/* Reachable by anyone who failed the 30+ check */}
       <Stack.Screen name="not-eligible" />
+      {/* Privacy notice and Terms: readable by anyone */}
+      <Stack.Screen name="legal/[doc]" />
     </Stack>
   );
 }

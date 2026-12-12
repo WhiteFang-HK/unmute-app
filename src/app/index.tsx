@@ -1,12 +1,13 @@
-import { Redirect } from 'expo-router';
+import { Redirect, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Text, View } from 'react-native';
 
 import { Body, Button, Loading, Screen } from '@/components/ui';
 import { useAuth } from '@/lib/auth';
+import { PRIVACY_VERSION, TERMS_VERSION, takePendingAcceptance } from '@/lib/legal';
 import { clearReturnTo, peekReturnTo } from '@/lib/return-to';
 import { ADMIN_SITE } from '@/lib/site';
-import { isConfigured } from '@/lib/supabase';
+import { isConfigured, supabase } from '@/lib/supabase';
 import { C, F } from '@/theme';
 
 // The app's front door: sends each person to the right place.
@@ -22,6 +23,8 @@ export default function Index() {
     if (ready && returnTo) clearReturnTo();
   }, [ready, returnTo]);
   const slow = waitingFor !== null && slowFor === waitingFor;
+  // US-PRIV-01: members must have accepted the current Terms and Privacy notice.
+  const legal = useLegalOk(!ADMIN_SITE && profile && profile.status !== 'suspended' ? profile.id : null);
   useEffect(() => {
     if (!waitingFor) return;
     const t = setTimeout(() => setSlowFor(waitingFor), 6000);
@@ -61,7 +64,42 @@ export default function Index() {
     );
   }
   if (profile.status === 'suspended') return <Redirect href="/restricted" />;
+  if (legal === 'loading') return <Loading />;
+  if (legal === 'needed') return <Redirect href="/policy-update" />;
   if (profile.onboarding_step !== 'done') return <Redirect href="/onboarding" />;
   if (returnTo) return <Redirect href={returnTo as never} />;
   return <Redirect href="/home" />;
+}
+
+// Remembered for this session once accepted, so the check runs once per sign-in.
+const acceptedFor = new Set<string>();
+
+function useLegalOk(uid: string | null): 'ok' | 'needed' | 'loading' {
+  const { legal } = useLocalSearchParams<{ legal?: string }>();
+  if (uid && legal === 'ok') acceptedFor.add(uid);
+  const [result, setResult] = useState<{ uid: string; ok: boolean } | null>(null);
+  const known = uid ? acceptedFor.has(uid) : true;
+  useEffect(() => {
+    if (!uid || known) return;
+    let live = true;
+    (async () => {
+      const { data, error } = await supabase.rpc('my_legal_status');
+      let ok = Boolean((data as { up_to_date?: boolean } | null)?.up_to_date);
+      // Just created an account and ticked "I accept": record it now that the account exists.
+      if (!error && !ok && takePendingAcceptance()) {
+        const { error: accErr } = await supabase.rpc('accept_legal', { p_terms: TERMS_VERSION, p_privacy: PRIVACY_VERSION });
+        ok = !accErr;
+      }
+      // If the check itself fails (offline), don't lock the member out; it runs again next time.
+      if (error) ok = true;
+      else if (ok) acceptedFor.add(uid);
+      if (live) setResult({ uid, ok });
+    })();
+    return () => {
+      live = false;
+    };
+  }, [uid, known]);
+  if (!uid || known) return 'ok';
+  if (!result || result.uid !== uid) return 'loading';
+  return result.ok ? 'ok' : 'needed';
 }
