@@ -1,10 +1,11 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Share, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
 
 import { LinkRow } from '@/components/link-row';
 import { Body, ErrorText, Header, Screen, Small, Toggle } from '@/components/ui';
 import { useAuth } from '@/lib/auth';
+import { downloadMyData } from '@/lib/export-file';
 import { friendlyError, supabase } from '@/lib/supabase';
 import { C, F } from '@/theme';
 
@@ -13,6 +14,7 @@ export default function Privacy() {
   const { profile, refreshProfile } = useAuth();
   const [err, setErr] = useState<string | null>(null);
   const [exporting, setExporting] = useState(false);
+  const [done, setDone] = useState<string | null>(null);
   if (!profile) return null;
 
   async function set(field: 'show_age' | 'show_city' | 'discovery_paused', value: boolean) {
@@ -25,13 +27,14 @@ export default function Privacy() {
   async function exportData() {
     setExporting(true);
     setErr(null);
-    const { data, error } = await supabase.rpc('export_my_data');
-    setExporting(false);
-    if (error) return setErr(friendlyError(error));
+    setDone(null);
     try {
-      await Share.share({ title: 'My UNMUTE data', message: JSON.stringify(data, null, 2) });
-    } catch {
-      setErr("Couldn't open the share sheet on this device.");
+      const how = await downloadMyData();
+      setDone(how === 'saved' ? 'Saved to your downloads as a .json file.' : null);
+    } catch (e) {
+      setErr(e instanceof Error && e.message === 'SHARE_UNAVAILABLE' ? "Couldn't open the share sheet on this device." : friendlyError(e));
+    } finally {
+      setExporting(false);
     }
   }
 
@@ -63,6 +66,7 @@ export default function Privacy() {
         ))}
       </View>
       <ErrorText>{err}</ErrorText>
+      {done ? <Small style={{ color: C.friendship, marginTop: 6 }}>{done}</Small> : null}
 
       <View style={{ borderRadius: 18, backgroundColor: C.surface, paddingHorizontal: 14, marginTop: 16 }}>
         <LinkRow icon="eye" title="Preview as others" sub="See exactly what other members see" onPress={() => router.push('/preview')} />

@@ -1,7 +1,7 @@
 import { PGlite } from '@electric-sql/pglite';
 import fs from 'fs';
 const db = new PGlite();
-await db.exec(`create schema auth; create table auth.users (id uuid primary key, email text);
+await db.exec(`create schema auth; create table auth.users (id uuid primary key, email text, created_at timestamptz default now(), last_sign_in_at timestamptz);
 create or replace function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid $$;
 create role anon nologin; create role authenticated nologin; grant usage on schema public, auth to anon, authenticated; grant execute on function auth.uid() to anon, authenticated;
 create publication supabase_realtime;
@@ -31,7 +31,7 @@ await err('cannot read prompt table directly', ()=>as(3,`select * from plot_twis
 await db.query(`insert into plot_twists (week_start, title) values (this_week_start(), 'Scheduled one for this week')`);
 r=await as(1,`select title from current_plot_twist()`); ok('scheduled prompt wins', r.rows[0].title==='Scheduled one for this week');
 await as(2,`select set_plot_twist_done(false)`); await as(2,`select set_plot_twist_done(true)`);
-r=await as(2,`select export_my_data() d`); ok('export has plot twists', r.rows[0].d.plot_twists_done.length===1 && r.rows[0].d.plot_twists_done[0].prompt==='Scheduled one for this week');
+r=await as(2,`select export_my_data() d`); ok('export has plot twists', r.rows[0].d.community.plot_twists_done.length===1 && r.rows[0].d.community.plot_twists_done[0].prompt==='Scheduled one for this week');
 r=await db.query(`select (select count(*) from plot_twists where week_start is null) n`); ok('library seeded', Number(r.rows[0].n)===10);
 // ── Group moderators: restricted group "Women of UNMUTE"-like; use any restricted group
 const g=(await db.query(`select id from groups where access='restricted' order by name limit 1`)).rows[0].id;
