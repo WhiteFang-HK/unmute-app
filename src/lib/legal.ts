@@ -5,8 +5,8 @@
 // Drafts for review by a lawyer before public launch.
 
 export const TERMS_VERSION = '1.0';
-export const PRIVACY_VERSION = '1.0';
-export const LEGAL_UPDATED = '12 December 2026';
+export const PRIVACY_VERSION = '1.1';
+export const LEGAL_UPDATED = '16 December 2026';
 export const PRIVACY_EMAIL = 'hello@unmutemotions.com';
 
 export type LegalDoc = 'privacy' | 'terms';
@@ -75,9 +75,13 @@ export const PRIVACY: Section[] = [
   {
     heading: 'How long we keep it',
     body: [
-      'While your account is open, we keep your data so the app works. Crash reports are deleted after 30 days.',
-      'When you delete your account, your profile, posts, messages, matches, CARE records and everything else linked to you are deleted from our live systems straight away. Our hosting provider’s backups expire on their own schedule.',
-      'We keep a minimal record that a moderation action happened (without your name) to protect the community.',
+      'What you create and control (your profile, photos, posts, chats, CARE plans and consents) stays while your account is open. You can delete any of it, or your whole account, at any time.',
+      'Everything else is deleted automatically, every day, once it is no longer needed:',
+      '• Notifications: 90 days after you read them, or 180 days if unread. • Notification tokens for a phone you no longer use: 180 days. • Crash reports: 30 days.',
+      '• Mood check-ins: 1 year. • Closed support requests: 1 year. • Appeals: 1 year after the decision.',
+      '• Reports: once closed, the details and any copied message are removed after 180 days, and the report itself after 2 years. • Closed CARE enquiries: 2 years. • Records of staff actions and account deletions: 2 years.',
+      'Open reports, appeals and support requests are kept until they are dealt with.',
+      'When you delete your account, everything linked to you, photos included, is deleted from our live systems straight away. Our hosting provider’s backups expire on their own schedule.',
     ],
   },
   {

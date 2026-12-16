@@ -21,3 +21,4 @@ Each prints `N passed, 0 failed`. Add a test file for every new migration.
 - `legal.test.mjs` (0015): Terms and Privacy notice acceptance per version, re-acceptance after a change, own-history only, removed with the account (17 checks).
 - `export.test.mjs` (0016): the data download covers every section, keeps other members to display names, leaves out reports about you, unmatched likes and others' group-chat words (19 checks).
 - `erasure.test.mjs` (0017): account deletion refused while photo files remain; afterwards no row anywhere points at the member; staff-only list of orphaned photo files (16 checks).
+- `retention.test.mjs` (0018): the daily clean-up follows the retention schedule exactly, keeps open items, logs runs; staff-only status and Run now (23 checks).

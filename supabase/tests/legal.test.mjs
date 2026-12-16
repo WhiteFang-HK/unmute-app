@@ -20,6 +20,8 @@ const q=async s=>(await db.query(s)).rows;
 
 
 // Privacy sprint (0015): Terms and Privacy notice acceptance is recorded per version.
+// Later migrations raise the Privacy version; start this scenario from 1.0.
+await db.exec(`update app_settings set value=value||'{"privacy":"1.0"}' where key='policy_versions'`);
 const st=async i=>(await as(i,`select my_legal_status() j`)).rows[0].j;
 let s=await st(1);
 ok('current versions are 1.0', s.terms==='1.0' && s.privacy==='1.0');
