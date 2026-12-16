@@ -32,7 +32,7 @@ const conv=(await as(1,`select id from my_conversations() where kind='friend'`))
 await as(1,`insert into messages (conversation_id, body) values ($1,'one')`,[conv]);
 await as(1,`insert into messages (conversation_id, body) values ($1,'two')`,[conv]);
 await as(1,`insert into messages (conversation_id, body) values ($1,'three')`,[conv]);
-n2=(await notes(2)).filter(x=>x.kind==='message'); ok('messages merged', n2.length===1 && n2[0].count===3 && n2[0].body==='three');
+n2=(await notes(2)).filter(x=>x.kind==='message'); ok('messages merged, no text copied (0019)', n2.length===1 && n2[0].count===3 && n2[0].body===null);
 ok('sender not notified of own messages', !(await notes(1)).some(x=>x.kind==='message'));
 r=await as(2,`select unread_notification_count() c`); ok('unread count', r.rows[0].c===2);
 // isolation

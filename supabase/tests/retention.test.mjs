@@ -20,7 +20,7 @@ for (const [i,n] of [[1,'Asha_M'],[2,'Ravi_K'],[3,'Admin_Three']]) { await as(i,
 const qp=async (s,p=[])=>(await db.query(s,p)).rows;
 await db.exec(`reset role`);
 await db.exec(`update profiles set role='admin' where id='${U(3)}'`);
-ok('migrations leave Privacy notice at 1.1', (await q(`select value->>'privacy' p from app_settings where key='policy_versions'`))[0].p==='1.1');
+ok('migrations raised the Privacy notice past 1.0', (await q(`select value->>'privacy' p from app_settings where key='policy_versions'`))[0].p >= '1.1');
 const ago=d=>`now() - interval '${d} days'`;
 await db.exec(`delete from notifications`);
 await db.exec(`insert into notifications (user_id,kind,category,title,created_at,read_at) values

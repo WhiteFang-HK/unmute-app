@@ -5,7 +5,7 @@
 // Drafts for review by a lawyer before public launch.
 
 export const TERMS_VERSION = '1.0';
-export const PRIVACY_VERSION = '1.1';
+export const PRIVACY_VERSION = '1.2';
 export const LEGAL_UPDATED = '16 December 2026';
 export const PRIVACY_EMAIL = 'hello@unmutemotions.com';
 
@@ -36,6 +36,7 @@ export const PRIVACY: Section[] = [
       'What you choose to use: which parts of UNMUTE are on and the history of those choices; your posts, replies, reactions and messages; groups you join; friend requests; dating likes, matches and preferences; CARE enquiries, plans and mood check-ins.',
       'Safety: reports you make or that are made about you, blocks, appeals, support requests and moderation decisions.',
       'Device: a notification token if you allow notifications, when you were last active, and crash reports (with email addresses and long numbers removed).',
+      'Notifications inside the app say who did what (for example "New message from Asha") but never copy what was written. They are deleted if that person deletes their account.',
     ],
   },
   {
@@ -67,7 +68,7 @@ export const PRIVACY: Section[] = [
     body: [
       'Supabase: stores the database, photos and sign-in. Servers in Mumbai, India.',
       'Resend: sends sign-in codes and account emails. Email is sent from servers in Tokyo, Japan; Resend is a US company.',
-      'Expo, Apple and Google: deliver notifications to your phone, if you allow them. They are based in the US. A notification can show a short preview of a message or post; you can turn notifications off in Settings.',
+      'Expo, Apple and Google: deliver notifications to your phone, if you allow them. They are based in the US. Phone notifications never include names or what anyone wrote, only a line such as "You have a new message", so these companies (and anyone who glances at your lock screen) see nothing private. You can turn them off in Settings.',
       'These companies may only use your data to provide their service to us. Where data leaves India or the EU, we rely on their contract terms (including standard contractual clauses for EU data).',
       'We may share data if the law requires it, for example a valid order from a court or the police, or to protect someone from serious harm.',
     ],
