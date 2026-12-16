@@ -16,8 +16,14 @@ export default function DeleteAccount() {
   async function remove() {
     setBusy(true);
     setErr(null);
-    // Photos live in file storage, which the database can't clear, so remove them first.
-    if (session) await removeAllMyPhotos(session.user.id).catch(() => {});
+    // Photos live in file storage, which only the app can clear, so remove them first.
+    // If that fails, stop: the server would refuse anyway rather than leave photos behind.
+    try {
+      if (session) await removeAllMyPhotos(session.user.id);
+    } catch {
+      setBusy(false);
+      return setErr("We couldn't remove your photos just now, so nothing was deleted. Check your connection and try again.");
+    }
     const { error } = await supabase.rpc('delete_my_account', { p_confirm: confirm.trim().toUpperCase() });
     setBusy(false);
     if (error) return setErr(friendlyError(error));
@@ -36,10 +42,11 @@ export default function DeleteAccount() {
       <Title style={{ marginTop: 8 }}>Delete your account?</Title>
       <Body style={{ marginTop: 12 }}>This can&apos;t be undone. We&apos;ll permanently remove:</Body>
       <Card style={{ marginTop: 12, gap: 6 }}>
-        <Body style={{ fontSize: 15 }}>• Your profile, interests and private details</Body>
+        <Body style={{ fontSize: 15 }}>• Your profile, photos, interests and private details</Body>
         <Body style={{ fontSize: 15 }}>• Your posts, replies and reactions</Body>
         <Body style={{ fontSize: 15 }}>• Your chats, friend connections and matches</Body>
-        <Body style={{ fontSize: 15 }}>• Your CARE enquiries and mood check-ins</Body>
+        <Body style={{ fontSize: 15 }}>• Your CARE enquiries, plans and mood check-ins</Body>
+        <Body style={{ fontSize: 15 }}>• Your consents, settings and notifications</Body>
       </Card>
       <Small style={{ marginTop: 12 }}>
         Want a copy first? Go back and use “Download my data”. If you just need space, “Pause my account” in Profile › Account &amp; help hides everything you&apos;ve shared without deleting it.

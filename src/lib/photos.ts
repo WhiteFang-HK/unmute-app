@@ -103,10 +103,26 @@ export async function chooseAndUploadPhoto(uid: string, oldPath?: string | null)
 }
 
 /** Deletes every photo file the member has stored (used before deleting their account). */
+/** Removes every photo file in a member's folder. Throws if any are left (US-PRIV-03). */
 export async function removeAllMyPhotos(uid: string) {
-  const { data } = await supabase.storage.from(BUCKET).list(uid, { limit: 100 });
-  const paths = (data ?? []).map((f) => `${uid}/${f.name}`);
-  if (paths.length) await supabase.storage.from(BUCKET).remove(paths);
+  for (let round = 0; round < 10; round++) {
+    const { data, error } = await supabase.storage.from(BUCKET).list(uid, { limit: 100 });
+    if (error) throw error;
+    const paths = (data ?? []).filter((f) => f.name && !f.name.startsWith('.')).map((f) => `${uid}/${f.name}`);
+    if (!paths.length) return;
+    const { error: rmErr } = await supabase.storage.from(BUCKET).remove(paths);
+    if (rmErr) throw rmErr;
+    paths.forEach((p) => cache.delete(p));
+  }
+  throw new Error('PHOTOS_REMAIN');
+}
+
+/** Staff (US-PRIV-03): remove photo files whose owner no longer has an account. */
+export async function removeOrphanPhotos(paths: string[]) {
+  for (let i = 0; i < paths.length; i += 100) {
+    const { error } = await supabase.storage.from(BUCKET).remove(paths.slice(i, i + 100));
+    if (error) throw error;
+  }
 }
 
 export async function removePhoto(oldPath?: string | null) {
