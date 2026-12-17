@@ -18,3 +18,9 @@ node security.test.mjs $M/0001_unmute_schema.sql $M/0002_comment_privacy.sql $M/
 
 Each prints `N passed, 0 failed`. Add a test file for every new migration.
 - `monitoring.test.mjs` (20): S9 error reports: private, scrubbed (emails, long numbers, ids), 20/hour per person, 30-day retention, staff-only Health data.
+- `legal.test.mjs` (0015): Terms and Privacy notice acceptance per version, re-acceptance after a change, own-history only, removed with the account (17 checks).
+- `export.test.mjs` (0016): the data download covers every section, keeps other members to display names, leaves out reports about you, unmatched likes and others' group-chat words (19 checks).
+- `erasure.test.mjs` (0017): account deletion refused while photo files remain; afterwards no row anywhere points at the member; staff-only list of orphaned photo files (16 checks).
+- `retention.test.mjs` (0018): the daily clean-up follows the retention schedule exactly, keeps open items, logs runs; staff-only status and Run now (23 checks).
+- `notifications-privacy.test.mjs` (0019): in-app notifications keep no copies of messages, replies or request notes; they go with the sender's account; Privacy notice 1.2 (12 checks).
+- `privacy-requests.test.mjs` (0020): requests from the app or by email get a 30-day deadline; staff-only list, counts and answers (audited); member notified and can read the reply; included in the data download; kept 2 years once closed (27 checks).

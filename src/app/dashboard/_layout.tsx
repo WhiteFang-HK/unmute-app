@@ -17,6 +17,7 @@ const NAV: [string, string, Icon][] = [
   ['/dashboard/groups', 'Groups', 'grid'],
   ['/dashboard/professionals', 'Professionals', 'briefcase'],
   ['/dashboard/moderation', 'Moderation', 'shield'],
+  ['/dashboard/privacy', 'Privacy', 'lock'],
   ['/dashboard/audit', 'Audit log', 'list'],
   ['/dashboard/health', 'Health', 'activity'],
 ];

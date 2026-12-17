@@ -21,6 +21,15 @@ export default function Welcome() {
           <Button label="Create account" onPress={() => router.push({ pathname: '/sign-in', params: { mode: 'create' } })} />
           <Button label="I already have an account" kind="secondary" onPress={() => router.push({ pathname: '/sign-in', params: { mode: 'signin' } })} />
           <Small style={{ textAlign: 'center' }}>Your legal name is never shown. You choose what members see.</Small>
+          <Small style={{ textAlign: 'center' }}>
+            <Text accessibilityRole="link" onPress={() => router.push({ pathname: '/legal/[doc]', params: { doc: 'privacy' } })} style={{ color: C.soft, fontFamily: F.semi }}>
+              Privacy notice
+            </Text>
+            {'  ·  '}
+            <Text accessibilityRole="link" onPress={() => router.push({ pathname: '/legal/[doc]', params: { doc: 'terms' } })} style={{ color: C.soft, fontFamily: F.semi }}>
+              Terms
+            </Text>
+          </Small>
         </>
       }>
       <Logo size={22} />

@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 
 import { Body, Button, ErrorText, Eyebrow, Field, Header, Screen, Small, Title } from '@/components/ui';
+import { markAccepted } from '@/lib/legal';
 import { ADMIN_SITE } from '@/lib/site';
 import { friendlyError, supabase } from '@/lib/supabase';
 import { C, F } from '@/theme';
@@ -27,6 +28,8 @@ export default function SignIn() {
     setBusy(true);
     setError(null);
     const e = email.trim().toLowerCase();
+    // Recorded on the server once the account exists (US-PRIV-01).
+    if (creating && agreed) markAccepted();
     if (!usePassword) {
       const { error: otpErr } = await supabase.auth.signInWithOtp({ email: e, options: { shouldCreateUser: !ADMIN_SITE } });
       setBusy(false);
@@ -99,7 +102,15 @@ export default function SignIn() {
               {agreed ? <Text style={{ color: C.ink, fontFamily: F.heavy, fontSize: 13 }}>✓</Text> : null}
             </View>
             <Text style={{ flex: 1, fontFamily: F.body, fontSize: 14, lineHeight: 21, color: C.softer }}>
-              I accept the Terms and Privacy notice. I understand UNMUTE is for adults aged 30 and above.
+              I accept the{' '}
+              <Text accessibilityRole="link" onPress={() => router.push({ pathname: '/legal/[doc]', params: { doc: 'terms' } })} style={{ color: C.ember, fontFamily: F.semi }}>
+                Terms
+              </Text>{' '}
+              and{' '}
+              <Text accessibilityRole="link" onPress={() => router.push({ pathname: '/legal/[doc]', params: { doc: 'privacy' } })} style={{ color: C.ember, fontFamily: F.semi }}>
+                Privacy notice
+              </Text>
+              . I understand UNMUTE is for adults aged 30 and above.
             </Text>
           </Pressable>
         ) : null}

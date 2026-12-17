@@ -1,7 +1,7 @@
 import { PGlite } from '@electric-sql/pglite';
 import fs from 'fs';
 const db = new PGlite();
-await db.exec(`create schema auth; create table auth.users (id uuid primary key, email text);
+await db.exec(`create schema auth; create table auth.users (id uuid primary key, email text, created_at timestamptz default now(), last_sign_in_at timestamptz);
 create or replace function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid $$;
 create role anon nologin; create role authenticated nologin; grant usage on schema public, auth to anon, authenticated; grant execute on function auth.uid() to anon, authenticated;
 create publication supabase_realtime;
@@ -52,7 +52,7 @@ const m=(await as(1,`select match_for_conversation($1) m`,[conv])).rows[0].m; ok
 await as(1,`select unmatch($1)`,[m]);
 r=await as(1,`select match_for_conversation($1) m`,[conv]); ok('unmatched', r.rows[0].m===null);
 // export
-r=await as(1,`select export_my_data() d`); const d=r.rows[0].d; ok('export has data', d.profile.display_name==='Alpha_One' && d.posts.length===1 && d.private_details.relationship_stage==='divorced');
+r=await as(1,`select export_my_data() d`); const d=r.rows[0].d; ok('export has data', d.profile.display_name==='Alpha_One' && d.community.posts.length===1 && d.private_details.relationship_stage==='divorced');
 // delete
 await err('delete needs confirm', ()=>as(1,`select delete_my_account('nope')`));
 await as(1,`select delete_my_account('DELETE')`);
