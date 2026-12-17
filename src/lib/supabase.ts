@@ -35,6 +35,9 @@ export function friendlyError(e: unknown): string {
   const msg = (e as { message?: string })?.message ?? String(e);
   const map: Record<string, string> = {
     NOT_ELIGIBLE: 'UNMUTE is for adults 30 and over.',
+    RATE_LIMITED: "You've sent a lot of requests today. Try again tomorrow, or write to hello@unmutemotions.com.",
+    REASON_REQUIRED: 'Add a reason the member can read before refusing.',
+    BAD_DATE: 'That date is not valid. Use a date within the last year.',
     PHOTOS_REMAIN: "We couldn't remove all your photos yet, so nothing was deleted. Please try again.",
     INVALID_DOB: 'Please check your date of birth.',
     DATING_NOT_ELIGIBLE: 'Dating opens once you are legally separated, divorced, or your divorce is underway.',

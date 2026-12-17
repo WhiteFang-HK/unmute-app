@@ -18,7 +18,7 @@ const err=async(l,f)=>{try{await f();fail++;console.log('FAIL (no error)',l)}cat
 const q=async s=>(await db.query(s)).rows;
 for (const [i,n] of [[1,'Asha_M'],[2,'Ravi_K'],[3,'Admin_Three'],[4,'Neha_S']]) { await as(i,`select complete_basics($1,'1985-01-01','woman','Pune','en')`,[n]); await as(i,`select set_stage('divorced')`); await as(i,`select finish_onboarding(true,true,true)`); }
 await db.exec(`reset role`);
-ok('Privacy notice is at 1.2', (await q(`select value->>'privacy' p from app_settings where key='policy_versions'`))[0].p==='1.2');
+ok('Privacy notice is at 1.2 or later', (await q(`select value->>'privacy' p from app_settings where key='policy_versions'`))[0].p >= '1.2');
 const g=(await q(`select id from groups limit 1`))[0].id;
 // Ravi messages Asha, replies to her post, Neha sends a friend request with a note, Asha and Ravi match.
 const conv=(await q(`insert into conversations (kind) values ('friend') returning id`))[0].id;

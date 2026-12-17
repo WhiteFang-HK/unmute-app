@@ -5,8 +5,8 @@
 // Drafts for review by a lawyer before public launch.
 
 export const TERMS_VERSION = '1.0';
-export const PRIVACY_VERSION = '1.2';
-export const LEGAL_UPDATED = '16 December 2026';
+export const PRIVACY_VERSION = '1.3';
+export const LEGAL_UPDATED = '17 December 2026';
 export const PRIVACY_EMAIL = 'hello@unmutemotions.com';
 
 export type LegalDoc = 'privacy' | 'terms';
@@ -85,6 +85,7 @@ export const PRIVACY: Section[] = [
       '• Closed support requests: 1 year. Appeals: 1 year after the decision.',
       '• Reports: once closed, the details and any copied message are removed after 180 days, and the report itself after 2 years.',
       '• Closed CARE enquiries, and records of staff actions and account deletions: 2 years.',
+      '• Privacy requests: 2 years after we answer them, to show how we handled them. This record (your email and what you asked) stays even if you delete your account.',
       'Open reports, appeals and support requests are kept until they are dealt with.',
       'When you delete your account, everything linked to you, photos included, is deleted from our live systems straight away. Our hosting provider’s backups expire on their own schedule.',
     ],
@@ -96,7 +97,7 @@ export const PRIVACY: Section[] = [
       'Correct it: Settings → Edit profile, or write to us.',
       'Delete it: Settings → Privacy → Delete my account.',
       'Withdraw consent: turn Community, Friendship, Dating or CARE off at any time. This does not affect what happened before.',
-      'Object to or limit how we use your data, move it to another service, or name someone to act for you if you cannot (for example in case of death or incapacity): write to us.',
+      'Object to or limit how we use your data, move it to another service, name someone to act for you if you cannot (for example in case of death or incapacity), or complain: use Settings → Privacy → My privacy requests, or write to us. You can follow each request and read our reply there.',
       'We reply within 30 days. If you are not happy with our answer, you can complain to the Data Protection Board of India, or, if you live in the EU, your local data protection authority.',
     ],
   },

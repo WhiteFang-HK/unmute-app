@@ -23,3 +23,4 @@ Each prints `N passed, 0 failed`. Add a test file for every new migration.
 - `erasure.test.mjs` (0017): account deletion refused while photo files remain; afterwards no row anywhere points at the member; staff-only list of orphaned photo files (16 checks).
 - `retention.test.mjs` (0018): the daily clean-up follows the retention schedule exactly, keeps open items, logs runs; staff-only status and Run now (23 checks).
 - `notifications-privacy.test.mjs` (0019): in-app notifications keep no copies of messages, replies or request notes; they go with the sender's account; Privacy notice 1.2 (12 checks).
+- `privacy-requests.test.mjs` (0020): requests from the app or by email get a 30-day deadline; staff-only list, counts and answers (audited); member notified and can read the reply; included in the data download; kept 2 years once closed (27 checks).

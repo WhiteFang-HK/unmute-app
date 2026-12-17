@@ -72,6 +72,7 @@ export default function Privacy() {
         <LinkRow icon="eye" title="Preview as others" sub="See exactly what other members see" onPress={() => router.push('/preview')} />
         <LinkRow icon="file-text" title="Privacy notice" sub="What we collect, why, and your rights" onPress={() => router.push({ pathname: '/legal/[doc]', params: { doc: 'privacy' } })} />
         <LinkRow icon="book-open" title="Terms of use" sub="The rules for using UNMUTE" onPress={() => router.push({ pathname: '/legal/[doc]', params: { doc: 'terms' } })} />
+        <LinkRow icon="send" title="My privacy requests" sub="Ask to see, fix or delete your data, or complain" onPress={() => router.push('/privacy-requests')} />
         <LinkRow icon="check-square" title="My consents" sub="What you agreed to, which version and when" onPress={() => router.push('/consent-history')} />
         <LinkRow
           icon="download"

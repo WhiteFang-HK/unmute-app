@@ -33,6 +33,7 @@ const LABELS: Record<string, string> = {
   report_details_cleared: 'report details cleared',
   reports: 'reports',
   care_enquiries: 'CARE enquiries',
+  privacy_requests: 'privacy requests',
   audit_log: 'audit entries',
 };
 type Counts = { errors_24h: number; people_24h: number; errors_7d: number };
